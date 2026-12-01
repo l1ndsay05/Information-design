@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Business of Scent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+/* VOICE: soft, sensory, editorial — a perfume house's annual report.
+   IDEA: the page behaves like a fragrance wheel; each section takes on a scent family's colors.
+   PICTURE: full-screen pinned charts; a blurred "aura" behind them shifts color as you scroll.
+   COLOUR and TYPE: Figma design system — Montserrat + Pinyon Script; Oriental/Floral/Woody/Fresh pairs on Jasmine.
+   LAYOUT: section title, then a pinned chart card with step cards floating over its right side. */
+@property --tint{syntax:'<color>';inherits:true;initial-value:#FBF5EC}
+@property --a1{syntax:'<color>';inherits:true;initial-value:#D3AFD8}
+@property --a2{syntax:'<color>';inherits:true;initial-value:#EBCAC0}
+:root{
+  color-scheme:light;
+  /* design system tokens (Figma: Info Design Final › Design System) */
+  --coral:#E28B63;--cinnamon:#C2563E;--peony:#D88AA2;--plum:#5C1638;
+  --sage:#A9BFAF;--cypress:#2D5A5E;--breeze:#80AACE;--marine:#385974;
+  --orchid:#D3AFD8;--jasmine:#FBF5EC;--blush:#EBCAC0;--mist:#DCE3EA;--charcoal:#2F2D2B;
+  --ink:var(--charcoal);--mute:#6f6a66;--card:#FFFDF9;--cw:360px;
+  --tint:#FBF5EC;--a1:#D3AFD8;--a2:#EBCAC0;
+  --ease:cubic-bezier(.22,.7,.2,1);
+}
+body[data-scent=neutral]{--tint:#FBF5EC;--a1:#D3AFD8;--a2:#EBCAC0}
+body[data-scent=oriental]{--tint:#FBEDE4;--a1:#E28B63;--a2:#C2563E}
+body[data-scent=floral]{--tint:#FAEEF1;--a1:#D88AA2;--a2:#5C1638}
+body[data-scent=woody]{--tint:#EFF4F0;--a1:#A9BFAF;--a2:#2D5A5E}
+body[data-scent=fresh]{--tint:#EDF2F7;--a1:#80AACE;--a2:#385974}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--tint);color:var(--ink);font:16px/1.6 Montserrat,system-ui,sans-serif;overflow-x:clip;
+  transition:--tint 1.2s var(--ease),--a1 1.2s var(--ease),--a2 1.2s var(--ease)}
+h1,h2,h3{margin:0;font-weight:400;line-height:1.1;text-wrap:balance}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+
+/* ambient aura: two blurred blobs in the current scent family's colors */
+.aura{position:fixed;inset:-20vmax;z-index:0;pointer-events:none;
+  background:radial-gradient(40vmax 34vmax at 18% 28%,color-mix(in srgb,var(--a1) 55%,transparent),transparent 70%),
+             radial-gradient(36vmax 30vmax at 86% 78%,color-mix(in srgb,var(--a2) 30%,transparent),transparent 70%);
+  filter:blur(40px);opacity:.55;animation:drift 22s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(3vmax,-2vmax) rotate(4deg)}}
+main,nav,footer{position:relative;z-index:1}
+/* paper texture: fine grain + soft fibres over the whole page */
+.paper{position:fixed;inset:0;z-index:0;pointer-events:none;mix-blend-mode:multiply;opacity:.55;
+  background-image:
+   url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .37  0 0 0 0 .28  0 0 0 .42 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"),
+   url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='700' height='700'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='.008 .05' numOctaves='3' seed='4' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .42  0 0 0 0 .32  0 0 0 .28 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
+   url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='1200' height='1200'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='.0035' numOctaves='4' seed='21' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .62  0 0 0 0 .5  0 0 0 0 .38  0 0 0 .5 -.12'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>"),
+   radial-gradient(ellipse at center,transparent 55%,rgba(120,95,70,.16) 100%);
+  background-size:240px 240px,700px 700px,1200px 1200px,100% 100%}
+
+/* nav + progress */
+.nav{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:22px;padding:10px max(4vw,16px);
+  background:color-mix(in srgb,var(--jasmine) 78%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid color-mix(in srgb,var(--charcoal) 10%,transparent);flex-wrap:wrap}
+.nav .brand{margin-right:auto;font-family:'Pinyon Script',cursive;font-size:28px;line-height:1;text-decoration:none}
+.nav a.l{font-size:13px;font-weight:500;color:var(--mute);text-decoration:none;padding:4px 0;border-bottom:2px solid transparent;transition:color .3s,border-color .3s}
+.nav a.l.on{color:var(--ink);border-color:var(--a1)}
+.progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:30;background:linear-gradient(90deg,var(--coral),var(--peony),var(--sage),var(--breeze))}
+
+/* hero */
+.hero{min-height:94vh;display:grid;place-items:center;text-align:center;padding:64px max(5vw,16px);position:relative;overflow:hidden}
+.haze{position:absolute;inset:-12%;filter:blur(70px) saturate(1.15);pointer-events:none}
+.haze i{position:absolute;border-radius:50%;width:var(--s);height:var(--s);background:var(--c);
+  animation:roam var(--t) ease-in-out infinite alternate;will-change:transform}
+@keyframes roam{0%{transform:translate(var(--x1),var(--y1)) scale(1)}50%{transform:translate(var(--x2),var(--y2)) scale(1.2)}100%{transform:translate(var(--x3),var(--y3)) scale(.9)}}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.9'/></svg>")}
+.wash{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.4;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='900'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='5' seed='13' stitchTiles='stitch'/><feComponentTransfer><feFuncA type='discrete' tableValues='0 .05 .12 .2 .1 0'/></feComponentTransfer><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .42  0 0 0 0 .38  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23w)'/></svg>"),
+   url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' seed='6' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .42  0 0 0 0 .36  0 0 0 .5 -.05'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
+  background-size:900px 900px,300px 300px}
+.haze{filter:blur(58px) saturate(1.25)!important}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22vh;background:linear-gradient(transparent,var(--tint));pointer-events:none}
+.hero .inner{position:relative;z-index:1;max-width:900px}
+.eyebrow{font-size:14px;font-weight:500;color:var(--mute)}
+.hero h1{text-shadow:0 2px 30px rgba(251,245,236,.7);font-family:'Pinyon Script',cursive;font-size:clamp(68px,11vw,150px);line-height:1;margin:18px 0 10px;color:var(--charcoal)}
+.hero .by{font-size:15px;color:var(--mute)}
+.cue{display:inline-flex;align-items:center;gap:8px;margin-top:34px;font-weight:600;font-size:14px;text-decoration:none;padding:12px 22px;border-radius:999px;background:var(--charcoal);color:var(--jasmine);animation:bob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(6px)}}
+
+/* sections */
+.sec{padding:120px max(4vw,16px) 48px}
+.sec header{max-width:1240px;margin:0 auto 36px}
+.family{font-family:'Pinyon Script',cursive;font-size:clamp(34px,4vw,48px);line-height:1;color:var(--a2);display:block;margin-bottom:6px}
+.sec h2{font-size:clamp(26px,3.2vw,40px);max-width:900px}
+.sec h2 small{display:block;font-size:.5em;color:var(--mute);margin-top:8px;font-weight:500}
+.reveal{opacity:0;transform:translateY(26px);filter:blur(8px);transition:opacity 1s var(--ease),transform 1s var(--ease),filter 1s var(--ease)}
+.reveal.in{opacity:1;transform:none;filter:none}
+
+/* overlay scrolly: graphic pinned full-screen, step cards float on top */
+.scrolly{position:relative;max-width:1600px;margin:0 auto}
+.sticky{position:sticky;top:72px;height:calc(100vh - 92px);z-index:1}
+.graphic{position:relative;height:100%;border-radius:24px;background:color-mix(in srgb,var(--card) 18%,transparent);overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(47,45,43,.07);
+  opacity:0;transform:translateY(40px) scale(.97);filter:blur(14px);
+  transition:opacity 1.1s var(--ease),transform 1.1s var(--ease),filter 1.1s var(--ease)}
+.graphic.in{opacity:1;transform:none;filter:none}
+.glabel{position:absolute;top:18px;left:24px;font-size:13px;font-weight:600;color:var(--ink);z-index:3}
+.ph{position:absolute;top:19px;right:24px;font-size:11px;color:var(--mute);z-index:3}
+.steps{position:relative;z-index:2;margin-top:calc(-100vh + 92px);pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;padding:55vh 40px 45vh 0}
+.step{pointer-events:auto;width:min(var(--cw),calc(100% - 32px));background:color-mix(in srgb,var(--jasmine) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-radius:18px;padding:26px 28px;margin-bottom:80vh;opacity:.35;transform:translateY(16px);
+  transition:opacity .6s var(--ease),transform .6s var(--ease),box-shadow .6s;box-shadow:0 10px 30px -12px rgba(47,45,43,.25);font-size:16px;line-height:1.6}
+.step:last-child{margin-bottom:0}
+.step.on{opacity:1;transform:none;box-shadow:0 24px 50px -18px rgba(47,45,43,.35)}
+.step b{font-weight:600;color:var(--a2)}
+.step::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;mix-blend-mode:multiply;opacity:.6;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='c'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .42  0 0 0 0 .33  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23c)'/></svg>")}
+.step{position:relative}
+.toggle{position:absolute;top:50px;left:24px;max-width:calc(100% - 48px);overflow-x:auto;scrollbar-width:none;display:flex;gap:4px;padding:4px;border-radius:999px;background:color-mix(in srgb,var(--a1) 16%,#fff);z-index:4}
+.toggle button{flex:none;border:0;background:transparent;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:600;color:var(--mute);min-height:32px;transition:background .3s,color .3s}
+.toggle button.on{background:var(--a2);color:#fff}
+svg text{font-family:Montserrat,system-ui,sans-serif}
+.btn{border:0;background:var(--charcoal);color:var(--jasmine);border-radius:999px;padding:10px 18px;font-size:13px;font-weight:600;min-height:40px;transition:transform .2s,background .3s}
+.btn:hover:not(:disabled){transform:translateY(-1px)}
+.btn:disabled{background:#d6d0ca;color:#8a847f;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--charcoal);box-shadow:inset 0 0 0 1.5px var(--charcoal)}
+.btn:focus-visible,.toggle button:focus-visible,.bottle:focus-visible,.nav a:focus-visible,.cue:focus-visible{outline:2px solid var(--charcoal);outline-offset:3px}
+
+/* 01 draw-it (interactive charts keep the area under the cards clear) */
+.drawfig{position:absolute;inset:50px 12px 70px 8px}
+.drawfig svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+#g-world[data-step="3"] .drawfig svg{cursor:crosshair}
+#drawSvg path{filter:url(#ink)}
+.drawfig svg.drawing{touch-action:none}
+.drawbar{position:absolute;left:24px;right:24px;bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;font-weight:500}
+.graphic.reserve .drawfig,.graphic.reserve .drawbar{right:calc(var(--cw) + 64px)}
+.graphic.reserve .bars{right:calc(var(--cw) + 72px)}
+.graphic.reserve .tree,.graphic.reserve .bottles,.graphic.reserve .panel{right:calc(var(--cw) + 72px)}
+.graphic.reserve #bubWrap{right:calc(var(--cw) + 72px)!important}
+.map.reserve svg,.flows.reserve svg{width:calc(100% - var(--cw) - 64px)}
+
+/* 02 flourish */
+.graphic.embed{padding:50px 20px 20px;display:flex;align-items:center;overflow:auto}
+.flourish-embed{width:calc(100% - var(--cw) - 64px)}
+
+/* 03 bars */
+.bars{position:absolute;inset:100px 28px 70px 72px;display:flex;align-items:flex-end;gap:1.6%;border-bottom:1.5px solid var(--charcoal);padding:0 1.5%}
+.bar{flex:1;display:flex;flex-direction:column-reverse;height:100%;justify-content:flex-start;position:relative}
+.bar i{filter:url(#wc)}
+.bar i{display:block;border-top:2px solid rgba(255,253,249,.8);transition:opacity .5s,height 1s var(--ease)}
+.bar i:last-of-type{border-radius:6px 6px 0 0}
+.bar:nth-child(n) i{transition-delay:calc(var(--d,0) * 40ms)}
+.bar em{position:absolute;bottom:-26px;left:-14px;right:-14px;text-align:center;font-size:11px;font-style:normal;color:var(--mute);white-space:nowrap}
+.s-u{background:var(--plum)}.s-w{background:var(--peony)}.s-m{background:var(--breeze)}
+.bar .tot,.bar .hl{position:absolute;left:-10px;right:-10px;text-align:center;font-size:10px;font-weight:600;color:var(--charcoal);transition:opacity .4s;white-space:nowrap}
+.graphic:not([data-step="1"]) .bar .tot{opacity:0}
+.bar .hl{opacity:0}
+.graphic[data-step="2"] .hl.w,.graphic[data-step="3"] .hl.m,.graphic[data-step="4"] .hl.u{opacity:1}
+.ygrid{position:absolute;left:0;right:0;border-top:1px dashed rgba(47,45,43,.12);font-size:10px;color:var(--mute)}
+.ygrid span{position:absolute;left:-52px;top:-8px;width:44px;text-align:right}
+.foot{position:absolute;left:24px;right:24px;bottom:14px;font-size:11px;color:var(--mute)}
+.legend{position:absolute;top:48px;left:24px;display:flex;gap:16px;font-size:12px;font-weight:500;color:var(--ink);z-index:3;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legend .u::before{background:var(--plum)}.legend .o::before{background:var(--orchid)}.legend .w::before{background:var(--peony)}.legend .m::before{background:var(--breeze)}
+.graphic[data-step="0"] .bar i{height:0!important}
+.graphic[data-step="2"] .bar i:not(.s-w),.graphic[data-step="3"] .bar i:not(.s-m),.graphic[data-step="4"] .bar i:not(.s-u){opacity:.14}
+
+/* 04 scent-family blobs */
+#blobSvg{position:absolute;inset:96px 16px 80px;width:calc(100% - 32px);height:calc(100% - 176px);overflow:visible}
+.graphic.reserve #blobSvg{width:calc(100% - var(--cw) - 88px)}
+#blobSvg .sub{cursor:pointer}
+#blobSvg .orb{transition:stroke-width .25s}
+#blobSvg .sub:hover .orb{stroke-width:2.6}
+#blobSvg text{pointer-events:none;transition:opacity .45s}
+#blobSvg .famlabel{transition:opacity .5s}
+#blobSvg .glows{mix-blend-mode:multiply;filter:url(#wcBleed)}
+#blobSvg .orb{filter:url(#wc)}
+#blobSvg.moving .orb,#blobSvg.moving .glows,#blobSvg.moving .lead line{filter:none!important}
+#blobSvg .lead line{filter:url(#ink)}
+#blobSvg .lead{transition:opacity .45s}
+#g-notes .foot{max-width:calc(100% - var(--cw) - 88px)}
+
+/* 05 bubbles */
+.bub{filter:url(#wc);position:absolute;left:0;top:0;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.7),transparent 40%),var(--c);
+  transition:transform 1.1s var(--ease),width 1s,height 1s,opacity .6s,box-shadow .6s;box-shadow:inset -3px -5px 10px rgba(47,45,43,.12)}
+.bub.t{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--plum)}
+.axis{position:absolute;font-size:13px;font-weight:600;color:var(--ink);transition:opacity .5s;opacity:0;transform:translateX(-50%)}
+.axis.y{transform:none;color:var(--mute)}
+.tip{position:absolute;z-index:6;background:var(--charcoal);color:var(--jasmine);border-radius:10px;padding:8px 12px;font-size:12px;pointer-events:none;display:none;max-width:220px}
+
+/* 06 map (Leaflet) */
+#leafMap{position:absolute;inset:0;background:transparent;z-index:1;font-family:Montserrat,system-ui,sans-serif}
+#leafMap .leaflet-tile-pane{filter:sepia(.3) saturate(.7) hue-rotate(170deg) brightness(1.04);opacity:.75}
+.map .glabel,.map .ph,.map .toggle,.map .legend{z-index:1000}
+.map .legend{top:96px}
+.legend .dept::before{background:var(--coral)}.legend .shop::before{background:var(--marine)}.legend .tour::before{background:var(--cinnamon);border-radius:2px;height:4px;vertical-align:3px}
+.leaflet-tooltip.mtip{background:var(--charcoal);color:var(--jasmine);border:0;border-radius:10px;font:600 12px/1.4 Montserrat,sans-serif;box-shadow:none;padding:7px 11px}
+.leaflet-tooltip.mtip span{font-weight:400;opacity:.75}
+.leaflet-tooltip-top.mtip::before{border-top-color:var(--charcoal)}
+.stop{background:var(--cinnamon);color:#fff;border-radius:50%;display:grid;place-items:center;font:700 10px Montserrat,sans-serif;box-shadow:0 0 0 2px #fff}
+.leaflet-control-zoom a{color:var(--charcoal)!important}
+.leaflet-bar{border:0!important;box-shadow:0 4px 14px rgba(47,45,43,.15)!important}
+.leaflet-container .leaflet-control-attribution{background:rgba(251,245,236,.7);font-size:10px}
+.mapfail{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:40px;color:var(--mute)}
+.leaflet-top.leaflet-right{margin-top:56px}
+
+/* 07 bottles */
+.bottles{position:absolute;inset:70px 28px 60px;display:flex;align-items:flex-end;gap:4%;padding:0 3%;border-bottom:1.5px solid var(--charcoal)}
+.bottle{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;cursor:pointer;border:0;background:none;padding:0;position:relative;transition:transform .3s}
+.bottle:hover{transform:translateY(-4px)}
+.bottle .cap{width:30%;height:18px;background:var(--charcoal);border-radius:4px 4px 2px 2px}
+.bottle .neck{width:18%;height:10px;background:#d9d2c8}
+.bottle .body{width:100%;border:1.5px solid color-mix(in srgb,var(--cypress) 35%,transparent);border-radius:18px 18px 10px 10px;position:relative;overflow:hidden;background:rgba(255,255,255,.6)}
+.bottle .body{filter:url(#wc)}
+.bottle .liq{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(180deg,#c5d6ca,var(--sage));transition:height 1.4s var(--ease)}
+.bottle:nth-child(2) .liq{transition-delay:.1s}.bottle:nth-child(3) .liq{transition-delay:.2s}.bottle:nth-child(4) .liq{transition-delay:.3s}.bottle:nth-child(5) .liq{transition-delay:.4s}.bottle:nth-child(6) .liq{transition-delay:.5s}
+.bottle.sel .liq{background:linear-gradient(180deg,#4d7c80,var(--cypress))}.bottle.sel b{color:#fff}
+.bottle span{position:absolute;bottom:-30px;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap}
+.bottle b{position:relative;z-index:1;display:block;margin-top:10px;font-size:14px;font-weight:700;color:var(--cypress)}
+.panel{position:absolute;top:56px;right:24px;width:min(260px,60%);background:var(--charcoal);color:var(--jasmine);border-radius:16px;padding:16px 18px;font-size:13px;z-index:5;opacity:0;transform:translateY(-8px);transition:.5s var(--ease)}
+.panel.on{opacity:1;transform:none}
+
+/* 08 flows */
+.flows svg{position:absolute;inset:40px 0 0;width:100%;height:calc(100% - 40px)}
+.flows svg{filter:url(#wc)}
+.flows .arc{fill:none;stroke:var(--cinnamon);stroke-linecap:round;stroke-dasharray:2 9;animation:flow 1.1s linear infinite;opacity:0;transition:opacity .7s}
+.flows.imports .arc{animation-direction:reverse;stroke:var(--coral)}
+.graphic.flows:not([data-step="0"]):not([data-step="1"]) .arc,.flows .arc.a0{opacity:1}
+@keyframes flow{to{stroke-dashoffset:-22}}
+
+/* outro + footer */
+.outro{padding:140px max(5vw,16px);text-align:center;background:var(--plum);color:var(--jasmine);position:relative;z-index:1}
+.outro .family{color:var(--peony)}
+.outro h2{font-size:clamp(28px,4vw,46px);margin:10px auto 16px;max-width:860px}
+.outro p{color:color-mix(in srgb,var(--jasmine) 75%,transparent);max-width:640px;margin:0 auto;font-size:17px}
+footer{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:40px;padding:56px max(5vw,16px);background:var(--charcoal);color:#d9d2c8;font-size:14px}
+footer h3{font-size:13px;font-weight:700;color:var(--jasmine);margin-bottom:8px}
+
+@media (prefers-reduced-motion:reduce){*,*::before{transition:none!important;animation:none!important}html{scroll-behavior:auto}.graphic,.reveal{opacity:1;transform:none;filter:none}}
+
+/* phones: cards centered over the chart */
+@media (max-width:860px){
+  .sticky{top:58px;height:calc(100vh - 70px)}
+  .steps{margin-top:calc(-100vh + 70px);padding-right:0;align-items:center}
+  .step{opacity:.96}
+  .graphic{border-radius:18px}
+  .graphic.reserve .drawfig,.graphic.reserve .drawbar{right:12px}
+  .graphic.reserve .drawfig{bottom:110px}
+  .graphic.reserve .bars{left:56px;right:14px;bottom:90px}
+  .graphic.reserve .tree,.graphic.reserve .bottles{right:16px}
+  .graphic.reserve .panel{right:16px}
+  .graphic.reserve #bubWrap{right:12px!important}
+  .map.reserve svg,.flows.reserve svg{width:100%}
+  .graphic.reserve #blobSvg{width:calc(100% - 32px);height:calc(100% - 200px);top:120px}
+  .glabel{right:20px;font-size:12px}
+  .toggle{top:66px}
+  #g-notes .foot{max-width:none}
+  .bar .tot,.bar .hl{display:none}
+  .bar em{font-size:9px;bottom:-6px;left:50%;right:auto;transform:translateX(-50%) rotate(-60deg);transform-origin:center;text-align:right;width:34px;margin-left:-14px;margin-top:0;top:calc(100% + 18px)}
+  .flourish-embed{width:100%}
+  .ph{display:none}
+  .nav a.l{display:none}
+}
+</style>
+</head>
+<body data-scent="neutral">
+<div class="aura" aria-hidden="true"></div>
+<div class="paper" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- watercolor: wobbly edges, pigment granulation, darker pooled edge -->
+    <filter id="wc" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="7" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="5" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="11" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values=".1 0 0 0 .89  .1 0 0 0 .88  .1 0 0 0 .87  0 0 0 0 1" result="g1"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="3" result="bloom"/>
+      <feColorMatrix in="bloom" type="matrix" values=".14 0 0 0 .88  .14 0 0 0 .87  .14 0 0 0 .86  0 0 0 0 1" result="b1"/>
+      <feBlend in="g1" in2="b1" mode="multiply" result="tex"/>
+      <feBlend in="shape" in2="tex" mode="multiply" result="painted"/>
+      <feComposite in="painted" in2="shape" operator="in" result="fill"/>
+      <feMorphology in="shape" operator="erode" radius="2" result="inner"/>
+      <feComposite in="shape" in2="inner" operator="out" result="rim"/>
+      <feFlood flood-color="#2F2D2B" flood-opacity=".18"/>
+      <feComposite in2="rim" operator="in" result="edge"/>
+      <feMerge><feMergeNode in="fill"/><feMergeNode in="edge"/></feMerge>
+    </filter>
+    <!-- softer version for big blurry glows: bleeding edges, no rim -->
+    <filter id="wcBleed" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="3" seed="5" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="22" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="2" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values=".15 0 0 0 .84  .15 0 0 0 .83  .15 0 0 0 .82  0 0 0 0 1" result="g1"/>
+      <feBlend in="shape" in2="g1" mode="multiply" result="painted"/>
+      <feComposite in="painted" in2="shape" operator="in"/>
+    </filter>
+    <!-- hand-drawn ink for lines -->
+    <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<div class="progress" id="progress"></div>
+
+<nav class="nav" aria-label="Sections">
+  <a class="brand" href="#top">The Business of Scent</a>
+  <a class="l" href="#revenue">Revenue</a><a class="l" href="#countries">Countries</a><a class="l" href="#launches">Launches</a><a class="l" href="#notes">Notes</a><a class="l" href="#buyers">Buyers</a><a class="l" href="#nyc">NYC</a><a class="l" href="#owners">Owners</a><a class="l" href="#oils">Oils</a>
+</nav>
+
+<main>
+<!-- 00 HERO -->
+<section class="hero" id="top" data-scent="neutral">
+  <div class="haze" aria-hidden="true">
+    <i style="--c:#A9BFAF;--s:54vmax;left:-10%;top:-12%;--t:19s;--x1:0;--y1:0;--x2:12vw;--y2:8vh;--x3:4vw;--y3:18vh;opacity:0.9"></i>
+    <i style="--c:#D88AA2;--s:44vmax;left:46%;top:-16%;--t:23s;--x1:0;--y1:0;--x2:-14vw;--y2:12vh;--x3:-6vw;--y3:-4vh;opacity:0.9"></i>
+    <i style="--c:#E28B63;--s:36vmax;left:62%;top:40%;--t:17s;--x1:0;--y1:0;--x2:-10vw;--y2:-14vh;--x3:6vw;--y3:-6vh;opacity:0.9"></i>
+    <i style="--c:#80AACE;--s:40vmax;left:2%;top:44%;--t:21s;--x1:0;--y1:0;--x2:16vw;--y2:-10vh;--x3:24vw;--y3:4vh;opacity:0.9"></i>
+    <i style="--c:#D3AFD8;--s:30vmax;left:34%;top:28%;--t:15s;--x1:0;--y1:0;--x2:8vw;--y2:10vh;--x3:-10vw;--y3:-8vh;opacity:0.9"></i>
+    <i style="--c:#2D5A5E;--s:18vmax;left:18%;top:16%;--t:25s;--x1:0;--y1:0;--x2:30vw;--y2:20vh;--x3:50vw;--y3:4vh;opacity:0.75"></i>
+    <i style="--c:#EBCAC0;--s:30vmax;left:76%;top:6%;--t:18s;--x1:0;--y1:0;--x2:-8vw;--y2:22vh;--x3:-20vw;--y3:10vh;opacity:0.9"></i>
+    <i style="--c:#C2563E;--s:16vmax;left:82%;top:64%;--t:22s;--x1:0;--y1:0;--x2:-24vw;--y2:-10vh;--x3:-36vw;--y3:-24vh;opacity:0.7"></i>
+    <i style="--c:#5C1638;--s:14vmax;left:48%;top:70%;--t:27s;--x1:0;--y1:0;--x2:-18vw;--y2:-20vh;--x3:14vw;--y3:-30vh;opacity:0.55"></i>
+    <i style="--c:#385974;--s:20vmax;left:70%;top:-6%;--t:24s;--x1:0;--y1:0;--x2:-30vw;--y2:18vh;--x3:-10vw;--y3:30vh;opacity:0.6"></i>
+    <i style="--c:#DCE3EA;--s:34vmax;left:22%;top:64%;--t:20s;--x1:0;--y1:0;--x2:20vw;--y2:-16vh;--x3:40vw;--y3:-6vh;opacity:0.9"></i>
+    <i style="--c:#FBF5EC;--s:38vmax;left:30%;top:4%;--t:16s;--x1:0;--y1:0;--x2:14vw;--y2:16vh;--x3:-8vw;--y3:24vh;opacity:0.9"></i>
+    <i style="--c:#2F2D2B;--s:10vmax;left:58%;top:24%;--t:29s;--x1:0;--y1:0;--x2:-26vw;--y2:30vh;--x3:10vw;--y3:40vh;opacity:0.3"></i>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="wash" aria-hidden="true"></div>
+  <div class="inner">
+    <div class="eyebrow reveal">Information Design · Final Project</div>
+    <h1 class="reveal">The Business of Scent</h1>
+    <div class="by reveal">By Lindsay Liu</div>
+    <a class="cue reveal" href="#revenue">Scroll to begin ↓</a>
+  </div>
+</section>
+
+<!-- 01 WORLD REVENUE -->
+<section class="sec" id="revenue" data-scent="oriental">
+  <header class="reveal"><span class="family">Revenue</span><h2>How big is the global fragrance market?<small>Revenue in billions (USD)</small></h2></header>
+  <div class="scrolly">
+    <div class="sticky">
+      <div class="graphic reserve" id="g-world" data-step="0">
+        <div class="glabel">Worldwide fragrance revenue, 2018–2031 · in billions (USD)</div><div class="ph">Source: Statista Market Insights</div>
+        <div class="drawfig"><svg id="drawSvg" aria-label="Line chart of worldwide fragrance revenue, 2018 to 2026, with space to draw a guess through 2031"></svg></div>
+        <div class="drawbar">
+          <span id="drawMsg">Scroll on to make your guess.</span>
+          <span><button id="resetBtn" class="btn ghost" hidden>Redraw</button> <button id="revealBtn" class="btn" disabled>Show me how I did</button></span>
+        </div>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step" data-step="1">The world spent <b>$56.65 billion</b> on fragrance in 2026, up 22% from $46.62B in 2018.</div>
+      <div class="step" data-step="2">Even the pandemic only dented it: sales fell 6.5% in 2020, to $43.57B, then grew 30% over the next six years.</div>
+      <div class="step" data-step="3">Where does global fragrance revenue go by 2031? <b>Drag across the shaded area</b> to draw your guess, then press “Show me how I did.”</div>
+      <div class="step" data-step="4">Statista projects <b>$69.85 billion by 2031</b>, about 4.3% growth a year. Next: which countries drive it?</div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 COUNTRIES — LIVE FLOURISH -->
+<section class="sec" id="countries" data-scent="oriental">
+  <header class="reveal"><span class="family">Countries</span><h2>Now guess for the biggest markets.<small>Revenue in billions (USD)</small></h2></header>
+  <div class="scrolly">
+    <div class="sticky">
+      <div class="graphic embed" id="g-countries" data-step="0">
+        <div class="glabel">Fragrance revenue by country, 2018–2031 · in billions (USD)</div>
+        <div class="flourish-embed flourish-draw" data-src="visualisation/31099829"><noscript><img src="https://public.flourish.studio/visualisation/31099829/thumbnail" width="100%" alt="Draw-the-line chart of fragrance revenue by country"></noscript></div>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step" data-step="1">From 2018 to 2025 the US held steady at about <b>$11 billion</b>, while Brazil nearly doubled, from $2.0B to $4.0B.</div>
+      <div class="step" data-step="2">Your turn: draw where each country’s revenue goes by 2031.</div>
+      <div class="step" data-step="3">Brazil is projected to reach <b>$6.8B by 2031</b>, the biggest jump. France and China stay near $2–2.5B.</div>
+      <div class="step" data-step="4">The US stays flat at about $11.9B. The growth story is in emerging markets.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 LAUNCHES -->
+<section class="sec" id="launches" data-scent="floral">
+  <header class="reveal"><span class="family">New perfumes</span><h2>Thousands of new perfumes launch every year.</h2></header>
+  <div class="scrolly">
+    <div class="sticky">
+      <div class="graphic reserve" id="g-bars" data-step="0">
+        <div class="glabel">New perfume releases per year, 2010–2026</div><div class="ph">Source: Parfumo</div>
+        <div class="legend"><span class="u">Unisex</span><span class="w">For women</span><span class="m">For men</span></div>
+        <div class="bars" id="bars"></div>
+        <div class="foot">*2026 is a partial year. Totals are Parfumo’s yearly release counts; the three categories can differ from them by a few perfumes.</div>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step" data-step="1"><b>Total releases:</b> 13,223 new perfumes came out in 2025, more than five times the 2,447 released in 2010.</div>
+      <div class="step" data-step="2"><b>For women:</b> releases roughly doubled, from 1,179 in 2010 to 2,322 in 2025. Until 2014 this was the biggest category.</div>
+      <div class="step" data-step="3"><b>For men:</b> still the smallest category, at 464 in 2010 and 960 in 2025.</div>
+      <div class="step" data-step="4"><b>Unisex:</b> unisex launches overtook women’s in 2015. They rose twelvefold, from 803 to 9,825, and are now about three in four new perfumes.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 NOTES -->
+<section class="sec" id="notes" data-scent="woody">
+  <header class="reveal"><span class="family">Perfume notes</span><h2>What does the world smell like?</h2></header>
+  <div class="scrolly">
+    <div class="sticky">
+      <div class="graphic reserve" id="g-notes" data-step="0">
+        <div class="glabel">Scent families of 962 perfumes, by target audience</div><div class="ph">Source: Copy of Perfumes_dataset</div>
+        <div class="toggle" id="audToggle" role="group" aria-label="Audience"><button data-a="All" class="on">All</button><button data-a="Female">Female</button><button data-a="Male">Male</button><button data-a="Unisex">Unisex</button></div>
+        <svg id="blobSvg" aria-label="Blob chart of scent families; blob area shows the number of perfumes"></svg>
+        <div class="tip" id="blobTip"></div>
+        <div class="foot">Each circle is one scent profile, sized by number of perfumes and placed beside its family; a second, offset glow means the profile also names another family. Profiles with the same words in a different order are combined (“Gourmand Sweet” = “Sweet Gourmand”). Top five per family shown, the rest combined as “Other”. 42 rows marked Unknown or missing an audience are left out.</div>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step" data-step="1" data-aud="All">Across <b>962 perfumes</b>, woody scents lead at 32%, followed by amber (24%) and floral (23%). Gourmand is rare, at 4%.</div>
+      <div class="step" data-step="2" data-aud="Female"><b>For women</b>, floral takes over: 57% of 330 perfumes, most of them “Floriental” (107). Amber is second at 32%, and woody falls under 5%.</div>
+      <div class="step" data-step="3" data-aud="Male"><b>For men</b>, it flips: 63% of 294 perfumes are woody, led by “Woody Spicy” (116). Only 3 are floral.</div>
+      <div class="step" data-step="4" data-aud="Unisex"><b>Unisex</b> perfumes are the most balanced: woody 33%, amber 26%, fresh 24%. They also hold nearly two-thirds of all gourmand scents (24 of 38).</div>
+      <div class="step" data-step="5">Circles with a second glow name two families, like “Woody Oriental”: a sage circle with a coral glow beside it. Switch groups with the buttons and hover any blob for example perfumes.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 BUYERS -->
+<section class="sec" id="buyers" data-scent="fresh">
+  <header class="reveal"><span class="family">Who’s buying</span><h2>Best sellers by age and gender.</h2></header>
+  <div class="scrolly">
+    <div class="sticky">
+      <div class="graphic reserve" id="g-bub" data-step="0">
+        <div class="glabel">Bubble chart · best sellers</div><div class="ph">Placeholder data · size = sales</div>
+        <div class="legend" style="top:44px"><span class="w">Women</span><span class="m">Men</span><span style="--c:var(--orchid)" class="o">Unisex</span></div>
+        <div id="bubWrap" style="position:absolute;inset:80px 16px 16px"></div>
+        <div class="tip" id="bubTip"></div>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step" data-step="1">These are the [N] best-selling perfumes of 20XX.</div>
+      <div class="step" data-step="2">Grouped by the <b>age group</b> that buys each one most.</div>
+      <div class="step" data-step="3">Then split by <b>who they’re marketed to</b>.</div>
+      <div class="step" data-step="4">The biggest hits are aimed at [group].</div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 NYC -->
+<section class="sec" id="nyc" data-scent="fresh">
+  <header class="reveal"><span class="family">New York</span><h2>Where does New York shop for scent?</h2></header>
+  <div class="scrolly">
+    <div class="sticky">
+      <div class="graphic map" id="g-map" data-step="0">
+        <div class="glabel">Map · 52 places to buy fragrance in New York</div><div class="ph">Source: “New York Fragrance Tour” (Google My Maps)</div>
+        <div class="toggle" id="mapToggle"><button class="on" data-v="pts">Locations</button><button data-v="heat">Heat map</button><button data-v="tour">One-day tour</button></div>
+        <div class="legend"><span class="shop">Perfume and candle shops</span><span class="dept">Boutiques and department stores</span><span class="tour">Tour route</span></div>
+        <div id="leafMap" aria-label="Map of fragrance shops in New York City"></div>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step" data-step="1">This community map pins <b>52 places</b> to buy fragrance in New York: 36 perfume and candle shops and 16 boutiques and department stores.</div>
+      <div class="step" data-step="2">As a heat map, the pattern is clear: <b>47 of 52</b> are in Manhattan. Just 5 are in Brooklyn.</div>
+      <div class="step" data-step="3">SoHo is the hot spot: <b>11 shops</b> sit within about 500 m of Prince and Greene Streets, including Le Labo, diptyque, BYREDO and D.S. &amp; DURGA.</div>
+      <div class="step" data-step="4">The map’s <b>one-day tour</b> links 19 stops: it starts in SoHo, heads up to Bloomingdale’s, Saks and Bergdorf Goodman, and ends at The Conservatory.</div>
+      <div class="step" data-step="5">Explore: switch views, drag and zoom the map, and hover any pin.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 OWNERS -->
+<section class="sec" id="owners" data-scent="woody">
+  <header class="reveal"><span class="family">Big companies</span><h2>A few giants own most of your bottles.</h2></header>
+  <div class="scrolly">
+    <div class="sticky">
+      <div class="graphic reserve" id="g-bottles" data-step="0">
+        <div class="glabel">Brands owned per parent company</div><div class="ph">Placeholder data · click a bottle</div>
+        <div class="bottles" id="bottles"></div>
+        <div class="panel" id="panel"></div>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step" data-step="1">Hundreds of brands, but just [N] companies own most of them.</div>
+      <div class="step" data-step="2">Company A alone owns [X] brands.</div>
+      <div class="step" data-step="3">Click any bottle to see what’s inside.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 OILS -->
+<section class="sec" id="oils" data-scent="oriental">
+  <header class="reveal"><span class="family">Fragrance oils</span><h2>The scent behind the scent.</h2></header>
+  <div class="scrolly">
+    <div class="sticky">
+      <div class="graphic flows reserve" id="g-flows" data-step="0">
+        <div class="glabel">Flow map · exports and imports</div><div class="ph">Placeholder shapes</div>
+        <div class="toggle" id="flowToggle"><button class="on" data-v="exp">Exports</button><button data-v="imp">Imports</button></div>
+        <svg viewBox="0 0 700 420" preserveAspectRatio="xMidYMid meet">
+          <g fill="#EBCAC0" opacity=".65"><rect x="60" y="90" width="170" height="120" rx="40"/><rect x="140" y="230" width="90" height="160" rx="40"/><rect x="310" y="80" width="110" height="90" rx="36"/><rect x="320" y="180" width="110" height="170" rx="40"/><rect x="440" y="70" width="230" height="160" rx="50"/><rect x="560" y="280" width="110" height="80" rx="30"/></g>
+          <path class="arc a0" d="M365 110 Q 240 20 140 140" stroke-width="4"/>
+          <path class="arc" d="M365 110 Q 470 30 560 130" stroke-width="3"/>
+          <path class="arc" d="M365 110 Q 300 210 190 300" stroke-width="2.5"/>
+          <path class="arc" d="M365 110 Q 520 190 615 315" stroke-width="3.5"/>
+          <circle cx="365" cy="110" r="10" fill="#C2563E"/><circle cx="365" cy="110" r="18" fill="none" stroke="#C2563E" opacity=".35"/>
+          <text x="388" y="104" font-size="12" font-weight="600" fill="#2F2D2B">Supplier HQ</text>
+          <text id="flowLbl" x="20" y="405" font-size="12" fill="#6f6a66">Showing exports · line width = trade value</text>
+        </svg>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step" data-step="1">Behind nearly every bottle: [N] fragrance-oil companies.</div>
+      <div class="step" data-step="2">Oils flow out from [country] to every market…</div>
+      <div class="step" data-step="3">…including the countries you guessed earlier.</div>
+      <div class="step" data-step="4">Toggle exports and imports to explore.</div>
+    </div>
+  </div>
+</section>
+</main>
+
+<section class="outro" data-scent="floral">
+  <span class="family reveal">In closing</span>
+  <h2 class="reveal">[Closing takeaway headline]</h2>
+  <p class="reveal">[A short wrap-up that ties together revenue, launches, notes, buyers, retail, owners and oil suppliers.]</p>
+</section>
+<footer>
+  <div><h3>Methodology</h3>[How the data was collected, cleaned and projected.]</div>
+  <div><h3>Sources</h3>NYC shops: “New York Fragrance Tour” community map, Google My Maps<br>Scent families by audience: Copy of Perfumes_dataset, Info Design Final sheet (category and target_audience, 962 of 1,004 rows)<br>Revenue (worldwide and by country, 2018–2031, billion USD; 2027–2031 projected): Statista Market Insights, Fragrances<br>New releases by year (total, for women, for men, unisex): Parfumo</div>
+  <div><h3>Credits</h3>Lindsay Liu · Information Design · 2026<br>Charts: Flourish + custom · Map: Leaflet, OpenStreetMap, CARTO</div>
+</footer>
+
+<script type="application/json" id="perfData">{"cats":[["Fresh Scent",3,[]],["Woody Spicy",2,[1]],["Oriental Vanilla",1,[4]],["Woody Aromatic",2,[3]],["Floral Fruity",0,[]],["Spicy Aromatic",1,[3]],["Oud",2,[]],["Woody Oriental",2,[1]],["Gourmand",4,[]],["Sweet Spicy Oriental",1,[]],["Fresh Spicy",3,[1]],["Fresh Aromatic",3,[]],["Fresh Woody",3,[2]],["Fruity Fresh",3,[]],["Earthy Woody",2,[]],["Rich Oud",2,[]],["Floral Rose",0,[]],["Sweet Floral",0,[]],["Oud Floral",2,[0]],["Amber Oriental",1,[]],["Oud Deep",2,[]],["Fresh Aquatic",3,[]],["Woody Floral",2,[0]],["Oud Oriental",2,[1]],["Amber Spicy",1,[]],["Fresh Amber",3,[1]],["Fresh Fougere",3,[]],["Oud Woody",2,[]],["Rose Oud",0,[2]],["Oriental Spicy",1,[]],["Fresh Green",3,[]],["Fruity Vanilla",4,[]],["Sweet Gourmand",4,[]],["Oriental Floral",1,[0]],["Spicy Floral",1,[0]],["Woody",2,[]],["Oud Spicy",2,[1]],["Gourmand Dessert",4,[]],["Citrus Gourmand",3,[4]],["Citrus Sweet",3,[]],["Gourmand Chocolate",4,[]],["Vanilla Gourmand",4,[]],["Smoky Leather",2,[]],["Amber Woody",1,[2]],["Sweet Fruity",4,[]],["Sweet Tobacco",1,[]],["Fruity Citrus",3,[]],["Citrus Fresh",3,[]],["Fruity Tropical",3,[]],["Woody Creamy",2,[]],["Citrus Floral",3,[0]],["Musky Floral",0,[]],["Floral Leather",0,[2]],["Gourmand Nutty",4,[]],["Oud Smoky",2,[]],["Amber Oud",1,[2]],["Fruity Gourmand",4,[]],["Oud Sweet",2,[]],["Floral Powdery",0,[]],["Woody Fruity",2,[]],["Oriental Fougere",1,[3]],["Gourmand Floral",4,[0]],["Chypre Floral Fruity",2,[0]],["Fruity Musk",3,[]],["Oriental Fougere Gourmand",1,[3,4]],["Gourmand Spicy",4,[1]],["Woody Citrus",2,[3]],["Floriental",0,[]],["Aromatic Fougere",3,[]],["Woody Watery",2,[3]],["Amber Fougere",1,[3]],["Leather",2,[]],["Amber",1,[]],["Woody Chypre",2,[]],["Amber Floral",1,[0]],["Floral",0,[]],["Ambery Gourmand",1,[4]],["Fruity Aromatic",3,[]],["Citrus Aromatic",3,[]],["Spicy",1,[]],["Woody Aquatic",2,[3]],["Aromatic",3,[]],["Fougere",3,[]],["Tropical",3,[]],["Green Floral",3,[0]],["Incense Woody",1,[2]],["Sandalwood",2,[]],["Aromatic Green",3,[]],["Green Fruity",3,[]],["Chypre Fruity",2,[]],["Oriental Fruity",1,[]],["Chypre Floral",2,[0]],["Floral Musky Woody",0,[2]],["Woody Leather Chypre",2,[]],["Aquatic Aromatic",3,[]],["Floriental Fruity",0,[]],["Aquatic Floral",3,[0]],["Amber Vanilla",1,[4]],["Oriental",1,[]],["Citrus",3,[]],["Floral Fruity Gourmand",0,[4]],["Cherry Gourmand",4,[]],["Amber Tobacco",1,[]],["Tabac Accord",1,[]],["Amber Leather",1,[2]],["Floral Chocolate",0,[4]],["Patchouli Fig",2,[]],["Fruity Floral Woody",0,[2]],["Amber Musk",1,[]],["Floral Spicy Oriental",0,[1]],["Floral Musk",0,[]],["Oudh Blend",2,[]],["Rich Oudh",2,[]],["Floral Amber Woody",0,[1,2]],["Woody Musky",2,[]],["Citrus Amber",3,[1]],["Floral Ambery",0,[1]],["Fruity Amber",1,[]],["Creamy Floral",0,[]],["Fresh",3,[]],["Tropical Floral",0,[]],["Tobacco Spicy",1,[]],["Fig Floral Musk",0,[]],["Fresh Oriental",3,[1]]],"p":[["Nitro Red","Dumont",0,3,1],["Nitro Pour Homme","Dumont",0,3,1],["Nitro White","Dumont",0,3,2],["Nitro Blue","Dumont",0,3,2],["Nitro Green","Dumont",0,3,2],["Nitro Intense","Dumont",1,2,1],["Nitro Black","Dumont",1,2,1],["Celerio Oros","Dumont",2,1,2],["Celerio Epic","Dumont",3,2,1],["Club De Nuit Intense Man","Armaf",1,2,1],["Cdnim Pure Parfum","Armaf",1,2,1],["Cdnim Edp","Armaf",1,2,1],["Cdnim Limited Edition","Armaf",1,2,1],["Cdn Women","Armaf",4,0,0],["Lionheart Man","Armaf",3,2,1],["Yum Yum","Armaf",4,0,0],["Sillage","Armaf",1,2,1],["Imperial","Armaf",1,2,1],["Untold","Armaf",3,2,1],["Hunter","Armaf",1,2,1],["Hunter Intense","Armaf",1,2,1],["Ventana Marine","Armaf",0,3,1],["Ventana","Armaf",0,3,1],["Urban Man Elixr","Armaf",1,2,1],["Milestone","Armaf",1,2,1],["Aura Fresh","Armaf",0,3,1],["Precioux 1","Armaf",1,2,1],["Legesi","Armaf",3,2,1],["Blue Homme","Armaf",0,3,1],["Odyssey Homme","Armaf",1,2,1],["Odyssey Homme White Edition","Armaf",1,2,1],["Odyssey Homme Gold Edition","Armaf",1,2,1],["Odyssey Homme Red","Armaf",1,2,1],["Odyssey Homme Blue","Armaf",1,2,1],["Odyssey Homme Black","Armaf",1,2,1],["Odyssey Femme","Armaf",4,0,0],["Tag Him","Armaf",1,2,1],["Tag Him Prestige Edition","Armaf",1,2,1],["Tag Him Pour Homme","Armaf",1,2,1],["Tag Her","Armaf",4,0,0],["Derby Club House Blanche","Armaf",0,3,2],["Derby Club House Gold","Armaf",1,2,1],["Derby Club House Ascot","Armaf",1,2,1],["Derby Club House Adventure","Armaf",3,2,1],["Derby Club House Victory","Armaf",3,2,1],["Derby Club House Blue","Armaf",0,3,2],["All You Need Is Passion","Armaf",1,2,1],["The Pride Of Armaf For Men","Armaf",1,2,1],["The Pride Of Armaf For Women","Armaf",4,0,0],["The Warrior","Armaf",1,2,1],["The Hunter","Armaf",1,2,1],["The Hunter Intense","Armaf",1,2,1],["The Hunter Black","Armaf",1,2,1],["The Hunter Jungle","Armaf",1,2,1],["The Legacy","Armaf",3,2,1],["The Signature For Women","Armaf",4,0,0],["The Signature For Men","Armaf",1,2,1],["Club De Nuit Intense Man Limited Edition Parfum","Armaf",1,2,1],["Club De Nuit Intense Women Limited Edition","Armaf",4,0,0],["Club De Nuit Milestones","Armaf",1,2,1],["Club De Nuit Sillage","Armaf",1,2,1],["Club De Nuit Imperiale","Armaf",1,2,1],["Club De Nuit Urban Man","Armaf",1,2,1],["Club De Nuit Urban Woman","Armaf",4,0,0],["Club De Nuit Untold","Armaf",1,2,1],["Club De Nuit Timeless","Armaf",1,2,1],["Club De Nuit Iconic","Armaf",1,2,1],["Ventana Pour Homme","Armaf",0,3,1],["Ventana Pour Femme","Armaf",4,0,0],["Ventana Noir","Armaf",1,2,1],["Ventana Azure","Armaf",0,3,1],["Opus Homme","Armaf",1,2,1],["Opus Femme","Armaf",4,0,0],["Opus Noir","Armaf",1,2,1],["Opus Blue","Armaf",0,3,1],["Opus Rouge","Armaf",1,2,1],["Opus Gold","Armaf",1,2,1],["Magnificent Pour Homme","Armaf",1,2,1],["Magnificent Pour Femme","Armaf",4,0,0],["Spectre Ghost","Fragrance World",3,2,1],["Spectre Wraith","Fragrance World",1,2,1],["Pinnace White","Fragrance World",0,3,2],["Essence De Blanc","Fragrance World",4,0,0],["Vulcan Feu French Avenue","Fragrance World",1,2,1],["Urban Man Elixir","Fragrance World",1,2,1],["Nuke 2.0","Fragrance World",3,2,1],["Suits","Fragrance World",3,2,1],["Sultry Woods","Fragrance World",1,2,1],["Fierte","Fragrance World",3,2,1],["Green Saphire","Fragrance World",0,3,2],["Eau De Spice","Fragrance World",5,1,1],["Imperial Fragrance World","Fragrance World",1,2,1],["Divin Asylum","Fragrance World",3,2,1],["Divin Oud","Fragrance World",6,2,2],["Francique 63.55","Fragrance World",3,2,1],["My Soulmate Body","Fragrance World",4,0,0],["Mirag Absolu","Fragrance World",1,2,1],["Tropical Kiss","Fragrance World",4,0,0],["Aqua Pura","Fragrance World",0,3,2],["Arabian Incense","Fragrance World",7,2,2],["Hibiscus Magic","Fragrance World",4,0,0],["Brown Sugar","Fragrance World",8,4,2],["Aqua Royale Blue","Fragrance World",0,3,1],["Enigma Une","Fragrance World",3,2,1],["Enigma Trois","Fragrance World",3,2,1],["Imperium Edp","Fragrance World",1,2,1],["Bavaria Pour Homme","Fragrance World",3,2,1],["Aventos Green","Fragrance World",0,3,1],["Absolute Oud Magnificent 7","Fragrance World",6,2,2],["F Le Parfum","Fragrance World",4,0,0],["Giorgio Black Special Edition","Fragrance World",1,2,1],["Harmony Code Absolute","Fragrance World",3,2,1],["Barakkat Rouge 540","Fragrance World",6,2,2],["Barakkat Aqua Stellar","Fragrance World",0,3,2],["Mocha Wood","Fragrance World",8,4,2],["Star Men Nebula","Fragrance World",3,2,1],["La Uno Forever","Fragrance World",4,0,0],["Royal Blend Nero","Fragrance World",1,2,1],["Royal Blend","Fragrance World",1,2,1],["Sweet Paradise","Fragrance World",4,0,0],["Cocktail Intense","Fragrance World",1,2,1],["Shaghaf (Nafaies Al Shaghaf)","Rasasi",9,1,2],["Shuhrah","Rasasi",1,2,2],["Sotoor Seen","Rasasi",10,3,2],["Sotoor Taa","Rasasi",11,3,2],["Sotoor Waaw","Rasasi",12,3,2],["Hawas Tropical","Rasasi",13,3,1],["Deoro Patchouli","Riffs",14,2,2],["Elegant Homme","Riffs",12,3,1],["Goodness Oud","Riffs",15,2,2],["Imperial Blue","Riffs",11,3,1],["Majestic Rose","Riffs",16,0,0],["Wonder Of You","Riffs",17,0,2],["Blue Oud","Ibraheem Al Qurashi",18,2,2],["Golden Amber","Ibraheem Al Qurashi",19,1,2],["Al Mukhtalif Signature","Nusuk",7,2,2],["Ana Al Awwal","Nusuk",10,3,2],["Oud Al Layl","My Perfumes",20,2,2],["Naseem Aqua","Nusuk",21,3,2],["Sharaf Blend","Zimaya",22,2,2],["Sharaf Club Black","Zimaya",23,2,2],["Al Dirgham Gold Limited Edition","Ard Al Zaafaran",24,1,2],["Al Dirgham Silver Special Edition","Ard Al Zaafaran",10,3,2],["Amber Oud Aqua Dubai","Al Haramain",25,3,1],["Detour Noir","Al Haramain",1,2,1],["Detour Noir Intense","Al Haramain",1,2,1],["Detour Eco","Al Haramain",26,3,1],["Detour Rouge","Al Haramain",1,2,1],["Dirham Oud","Dirham",27,2,2],["Dirham Wardi","Dirham",28,0,2],["Dirham Silver","Dirham",11,3,1],["Dirham Gold","Dirham",1,2,1],["Sheikh Zayed Blue","Sheikh Zayed",21,3,1],["Kayaan Classic","Al Wataniah",1,2,1],["Insurrection Wild Ii","Insurrection",1,2,1],["Theoreme Martix","Rue Broca",29,1,2],["Theoreme","Rue Broca",29,1,2],["Island","Khadlj",30,3,2],["Island Vanilla Dunes","Khadlj",31,4,2],["Karus Blue Spice","Khadlj",10,3,2],["Cloud Candy","Khadlj",32,4,2],["Shiyaaka Gold","Khadlj",1,2,1],["Shiyaaka Silver","Khadlj",3,2,1],["Shiyaaka Blue","Khadlj",12,3,1],["Addicted Imperial","Hamidi",1,2,1],["Addicted Silver","Hamidi",3,2,1],["Addicted Intense","Hamidi",1,2,1],["Kuro","Ajmal",21,3,1],["Blue","Ajmal",11,3,1],["Shiro","Ajmal",29,1,2],["Rain Drops","Ajmal",21,3,2],["Wisal Dahab","Ajmal",33,1,0],["Elixr","Rayhaan",1,2,2],["Crimson","Rayhaan",34,1,0],["Pacific","Rayhaan",21,3,2],["Lion","Rayhaan",1,2,2],["Imperia Intense","Rayhaan",1,2,2],["Royal Wood","Rayhaan",35,2,2],["Fresh Wave","Rayhaan",21,3,2],["Ocean Rush","Rayhaan",21,3,2],["Shagaf Vanilla Toffee","Swiss Arabian",32,4,2],["Shagaf Oud","Swiss Arabian",36,2,2],["Bint Hooran","Ard Al Zaafaran",33,1,0],["Stallion","Zimaya",1,2,1],["Choco Musk","Al Rehab",32,4,2],["Itqan Noir","Zimaya",3,2,1],["Tiramisu Coco","Zimaya",37,4,2],["Tiramisu Caramel","Zimaya",37,4,2],["Mazaaj Infused","Zimaya",22,2,2],["Rabab","Zimaya",4,0,0],["Atoof","Paris Corner",7,2,2],["Autobiography - Citron Vanille","Paris Corner",38,3,2],["Autobiography - Salty Breeze","Paris Corner",21,3,1],["Citron Vanille","Paris Corner",39,3,0],["Cosmopolitan Dubai","Paris Corner",29,1,2],["Choco Cult","Paris Corner",40,4,2],["Date Caramel","Paris Corner",32,4,2],["December Vanilla","Paris Corner",41,4,2],["Emir - A Chaos In The Ocean","Paris Corner",21,3,2],["Emir - A Walk On Dirt","Paris Corner",14,2,2],["Emir - Camp Fire","Paris Corner",42,2,2],["Emir - Celestial","Paris Corner",43,1,2],["Emir - Fascination","Paris Corner",29,1,2],["Emir - Fire Your Desire","Paris Corner",24,1,2],["Emir - Frenetic Delicious","Paris Corner",44,4,2],["Emir - Frenetic Homme Intense","Paris Corner",1,2,1],["Emir - Frenetic Men","Paris Corner",10,3,1],["Emir - Frenetic Tobacco Honey","Paris Corner",45,1,2],["Emir - Juicy Melange","Paris Corner",46,3,2],["Emir - Just Bergamot","Paris Corner",47,3,2],["Emir - Mango Punch","Paris Corner",48,3,2],["Emir - Pear Potion","Paris Corner",44,4,2],["Emir - Resurrection","Paris Corner",7,2,2],["Emir - Rich Santal","Paris Corner",49,2,2],["Emir - Smoky Leather","Paris Corner",42,2,2],["Emir - Trillium","Paris Corner",22,2,2],["Emir - Triumphant Sapphire","Paris Corner",1,2,2],["Emir - Ultra Citrus","Paris Corner",47,3,2],["Emir - Vertex","Paris Corner",1,2,1],["Emir - Vibrant Delight","Paris Corner",44,4,2],["Emir - Vibrant Orange & Neroli","Paris Corner",50,3,2],["Emir - Cedrat Essence","Paris Corner",47,3,2],["Eternal Musk","Paris Corner",51,0,2],["Identity - Oud Crescent","Paris Corner",23,2,2],["Identity - Rose & Leather","Paris Corner",52,0,2],["Kaheela Lux","Paris Corner",24,1,0],["Khair","Paris Corner",17,0,0],["Khair Confection","Paris Corner",32,4,0],["Khair Felicity","Paris Corner",17,0,0],["Khair Fusion","Paris Corner",4,0,0],["Khair Pistachio","Paris Corner",53,4,2],["Killer Oud - Death By Oud","Paris Corner",54,2,2],["Killer Oud - Midnight Ecstasy","Paris Corner",55,1,2],["Marshmallow Blush","Paris Corner",32,4,0],["Mawj Moscow Mule","Paris Corner",47,3,2],["Ministry Of Gourmand - Banana Bliss","Paris Corner",56,4,2],["Ministry Of Gourmand - Tiramisu Specoloo","Paris Corner",37,4,2],["Ministry Series - Amber Oud","Paris Corner",55,1,2],["Ministry Series - Oud Royal","Paris Corner",36,2,2],["Ministry Series - Oud Satin","Paris Corner",57,2,2],["Ministry Series - Oud Indonesian","Paris Corner",27,2,2],["North Stag - Neuf Ix (9)","Paris Corner",1,2,1],["North Stag - Sept Vii (7)","Paris Corner",3,2,1],["North Stag - Huit Viii (8)","Paris Corner",7,2,1],["North Stag - Phenomenal Quatorze Xiv (14)","Paris Corner",29,1,1],["North Stag Expressions - I (Une/1)","Paris Corner",12,3,2],["North Stag Expressions - Ii (Deux/2)","Paris Corner",7,2,2],["North Stag Expressions - Iii (Trois/3)","Paris Corner",29,1,2],["North Stag Expressions - Iv (Quatre/4)","Paris Corner",43,1,2],["Prive Zarah - Barcode Signature","Paris Corner",3,2,1],["Prive Zarah - Blend Afgano","Paris Corner",23,2,2],["Prive Zarah - Bois Dores","Paris Corner",43,1,2],["Prive Zarah - Why","Paris Corner",10,3,1],["Qissa (Pink)","Paris Corner",4,0,0],["Qissa Delicious","Paris Corner",44,4,0],["Rifaqat","Paris Corner",24,1,2],["Rifaqat Adorn","Paris Corner",33,1,0],["Salty Breeze","Paris Corner",21,3,2],["Soothing Zephyr","Paris Corner",11,3,2],["Taskeen Caramel","Paris Corner",32,4,2],["Taskeen Marina","Paris Corner",21,3,2],["Voux - Blue Oud","Paris Corner",27,2,2],["Voux - Elegante","Paris Corner",33,1,0],["Voux - Voilette","Paris Corner",58,0,0],["Voux - Zeste","Paris Corner",47,3,2],["Voux - Zingy","Paris Corner",46,3,2],["9 Am Dive","Afnan",0,3,2],["9 Am Pour Femme","Afnan",0,3,0],["9 Am Pour Homme","Afnan",0,3,1],["9 Pm Rebel","Afnan",59,2,1],["Cherry Bouquet","Afnan",56,4,0],["Abstract Portrait","Afnan",60,1,2],["Fatima Pink","Afnan",4,0,0],["Fatima Velvet Love","Afnan",61,4,0],["Historic Olmeda","Afnan",5,1,2],["Historic Sahara","Afnan",2,1,2],["Modest Deux","Afnan",0,3,0],["Modest Une","Afnan",0,3,0],["Mystique Bouquet","Afnan",4,0,0],["Penthouse Ginza","Afnan",1,2,1],["Pride Intense","Afnan",1,2,1],["Rare Carbon","Afnan",1,2,1],["Rare Reef","Afnan",1,2,1],["Rare Tiffany","Afnan",1,2,1],["Supremacy Collector'S Edition","Afnan",1,2,1],["Supremacy Silver","Afnan",1,2,1],["Supremacy In Heaven","Afnan",1,2,1],["Supremacy In Oud","Afnan",1,2,1],["Supremacy Not Only Intense","Afnan",1,2,1],["Theoreme","Afnan",1,2,2],["Theoreme Matrix","Afnan",1,2,2],["Theoreme Pour Femme","Afnan",1,2,0],["Turathi Blue","Afnan",1,2,1],["Turathi Brown","Afnan",1,2,1],["Turathi Electric","Afnan",1,2,1],["Accento","Xerjoff",62,2,2],["Mefisto Gentiluomo","Xerjoff",3,2,2],["Erba Pura","Xerjoff",63,3,2],["More Than Words","Xerjoff",33,1,0],["Naxos","Xerjoff",64,1,2],["Starlight","Xerjoff",65,4,2],["Wardasina","Xerjoff",22,2,2],["Zaffiro","Xerjoff",50,3,2],["Uden","Xerjoff",7,2,2],["Richwood","Xerjoff",1,2,2],["1861 Naxos","Xerjoff",29,1,2],["Alexandria Ii","Xerjoff",19,1,2],["Lira","Xerjoff",4,0,0],["Join The Club","Xerjoff",66,2,2],["Gloria","Xerjoff",4,0,0],["Vol De Nuit","Xerjoff",29,1,2],["Nio","Xerjoff",46,3,2],["Romeo","Xerjoff",1,2,1],["Phantom","Paco Rabanne",3,2,2],["Fame","Paco Rabanne",67,0,0],["Invictus Victory Elixir","Paco Rabanne",24,1,1],["Invictus Legend","Paco Rabanne",1,2,1],["Invictus Platinum","Paco Rabanne",68,3,1],["Lady Million","Paco Rabanne",67,0,0],["1 Million Eau De Toilette","Paco Rabanne",1,2,1],["1 Million Fabulous","Paco Rabanne",24,1,1],["1 Million Lucky","Paco Rabanne",59,2,1],["1 Million Prive","Paco Rabanne",24,1,1],["1 Million Royal","Paco Rabanne",43,1,1],["Phantom Legion","Paco Rabanne",3,2,2],["Phantom Pour Homme","Paco Rabanne",3,2,2],["Pure Xs","Paco Rabanne",24,1,1],["Pure Xs For Her","Paco Rabanne",67,0,0],["Le Male","Jean Paul Gaultier",24,1,1],["Ultra Male","Jean Paul Gaultier",24,1,1],["Le Male Le Parfum","Jean Paul Gaultier",43,1,1],["Le Beau","Jean Paul Gaultier",3,2,1],["Le Beau Le Parfum","Jean Paul Gaultier",43,1,1],["Le Beau Paradise Garden","Jean Paul Gaultier",69,2,1],["Le Male In The Navy","Jean Paul Gaultier",68,3,1],["Le Male Le Parfum Pride Edition","Jean Paul Gaultier",43,1,1],["Le Male Elixir","Jean Paul Gaultier",70,1,1],["Le Male Aviator","Jean Paul Gaultier",68,3,1],["Le Male Capitaine Collector","Jean Paul Gaultier",68,3,1],["Le Male On Board","Jean Paul Gaultier",68,3,1],["Le Male Pride 2023","Jean Paul Gaultier",43,1,1],["Le Male Pride 2024","Jean Paul Gaultier",43,1,1],["Classique","Jean Paul Gaultier",33,1,0],["Classique Intense","Jean Paul Gaultier",33,1,0],["Classique Essence De Parfum","Jean Paul Gaultier",33,1,0],["Classique X","Jean Paul Gaultier",33,1,0],["Classique Collector","Jean Paul Gaultier",33,1,0],["Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Scandal","Jean Paul Gaultier",67,0,0],["Scandal By Night","Jean Paul Gaultier",67,0,0],["Scandal A Paris","Jean Paul Gaultier",67,0,0],["Scandal Le Parfum","Jean Paul Gaultier",67,0,0],["Scandal Parfum Intense","Jean Paul Gaultier",67,0,0],["Scandal Absolu","Jean Paul Gaultier",67,0,0],["Scandal Eau De Parfum","Jean Paul Gaultier",67,0,0],["Scandal Eau De Toilette","Jean Paul Gaultier",67,0,0],["Le Classique","Jean Paul Gaultier",33,1,0],["Le Classique Essence De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Collector","Jean Paul Gaultier",33,1,0],["Le Classique Intense","Jean Paul Gaultier",33,1,0],["Le Classique X","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Toilette","Jean Paul Gaultier",33,1,0],["Le Classique Eau Fraiche","Jean Paul Gaultier",33,1,0],["Le Classique Eau De Parfum","Jean Paul Gaultier",33,1,0],["Sauvage Edt","Dior",68,3,1],["Sauvage Edp","Dior",68,3,1],["Sauvage Parfum","Dior",68,3,1],["Sauvage Elixir","Dior",68,3,1],["Homme Intense","Dior",67,0,1],["Homme Parfum","Dior",67,0,1],["J'Adore Edp","Dior",67,0,0],["J'Adore Edt","Dior",67,0,0],["J'Adore Parfum D'Eau","Dior",67,0,0],["Addict Edp","Dior",29,1,0],["Addict Edt","Dior",29,1,0],["Miss Dior Edp","Dior",67,0,0],["Miss Dior Edt","Dior",67,0,0],["Gris Dior","Dior",22,2,2],["Eau Noire","Dior",3,2,2],["Fahrenheit","Dior",71,2,2],["Fahrenheit Parfum","Dior",71,2,2],["Poison","Dior",29,1,0],["Poison Edp","Dior",29,1,0],["Poison Girl Edp","Dior",67,0,0],["Poison Girl Edt","Dior",67,0,0],["Joy Edp","Dior",67,0,0],["Joy Intense Edp","Dior",67,0,0],["Gris Dior","Dior",22,2,2],["Leather Oud","Dior",71,2,2],["Ambre Nuit","Dior",72,1,2],["Patchouli Imperial","Dior",73,2,2],["Feve Delicieuse","Dior",8,4,2],["Vanilla Diorama","Dior",8,4,2],["Libre Edp","Yves Saint Laurent",74,1,0],["Libre Intense Edp","Yves Saint Laurent",74,1,0],["Libre L'Eau Nue Edp","Yves Saint Laurent",75,0,0],["Mon Paris Edp","Yves Saint Laurent",67,0,0],["Mon Paris Intensement Edp","Yves Saint Laurent",67,0,0],["Black Opium Edp","Yves Saint Laurent",76,1,0],["Black Opium Intense Edp","Yves Saint Laurent",76,1,0],["Y Edp","Yves Saint Laurent",68,3,1],["Y Eau Fraiche Edt","Yves Saint Laurent",77,3,1],["Y Le Parfum","Yves Saint Laurent",68,3,1],["L'Homme Edp","Yves Saint Laurent",1,2,1],["L'Homme Parfum Intense Edp","Yves Saint Laurent",1,2,1],["L'Homme Ultime Edp","Yves Saint Laurent",1,2,1],["L'Homme Le Parfum","Yves Saint Laurent",1,2,1],["La Nuit De L'Homme Edp","Yves Saint Laurent",1,2,1],["La Nuit De L'Homme Parfum","Yves Saint Laurent",1,2,1],["La Nuit De L'Homme L'Intense Edp","Yves Saint Laurent",1,2,1],["The One Edp","Dolce & Gabbana",74,1,0],["The One Edp Intense","Dolce & Gabbana",74,1,0],["The Only One Edp","Dolce & Gabbana",67,0,0],["The Only One 2 Edp","Dolce & Gabbana",67,0,0],["Devotion Edp","Dolce & Gabbana",67,0,0],["Devotion Edp Intense","Dolce & Gabbana",67,0,0],["Light Blue Edt","Dolce & Gabbana",4,0,0],["Light Blue Edp","Dolce & Gabbana",4,0,0],["Light Blue Eau Intense Edp","Dolce & Gabbana",4,0,0],["Light Blue Forever Edp","Dolce & Gabbana",4,0,0],["Pour Homme Edt","Dolce & Gabbana",3,2,1],["Pour Homme Intenso Edp","Dolce & Gabbana",3,2,1],["The One For Men Edp","Dolce & Gabbana",24,1,1],["The One For Men Edp Intense","Dolce & Gabbana",24,1,1],["The One For Men Parfum","Dolce & Gabbana",24,1,1],["K By Dolce&Gabbana Edp","Dolce & Gabbana",1,2,1],["K By Dolce&Gabbana Intenso Edp","Dolce & Gabbana",1,2,1],["Light Blue Pour Homme Edt","Dolce & Gabbana",77,3,1],["Light Blue Intense Pour Homme Edp","Dolce & Gabbana",77,3,1],["Chrome Edt","Azzaro",68,3,2],["Chrome Intense Edt","Azzaro",68,3,2],["Chrome Aqua Edt","Azzaro",68,3,2],["Chrome Extreme Edt","Azzaro",68,3,2],["Chrome Azure Edt","Azzaro",68,3,2],["Chrome Legend Edt","Azzaro",68,3,2],["Chrome Sport Edt","Azzaro",68,3,2],["Chrome Pure Edt","Azzaro",68,3,2],["Chrome United Edt","Azzaro",68,3,2],["Chrome Pure Sport Edt","Azzaro",68,3,2],["Wanted Edt","Azzaro",1,2,1],["Wanted By Night Edt","Azzaro",1,2,1],["Wanted Eau De Parfum Edp","Azzaro",1,2,1],["Wanted Freeride Edt","Azzaro",1,2,1],["Wanted Tonic Edt","Azzaro",78,3,1],["The Most Wanted Parfum","Azzaro",24,1,1],["The Most Wanted Intense Edp","Azzaro",24,1,1],["The Most Wanted Eau De Parfum Edp","Azzaro",24,1,1],["Forever Wanted Elixir Edp","Azzaro",43,1,1],["Pour Homme Edt","Azzaro",3,2,1],["Pour Homme Intense Edp","Azzaro",3,2,1],["Pour Homme Edition Noire Edp","Azzaro",3,2,1],["Pour Elle Edp","Azzaro",67,0,0],["Pour Elle L'Eau Tres Belle Edt","Azzaro",67,0,0],["Pour Elle L'Eau Tres Florale Edt","Azzaro",67,0,0],["Mademoiselle Edt","Azzaro",67,0,0],["Mademoiselle L'Eau Tres Belle Edt","Azzaro",67,0,0],["Mademoiselle L'Eau Tres Florale Edt","Azzaro",67,0,0],["Hot Pepper Edt","Azzaro",79,1,0],["Fun Edt","Azzaro",67,0,0],["Visit For Men Edt","Azzaro",1,2,1],["Visit For Women Edt","Azzaro",67,0,0],["Decibel Edt","Azzaro",1,2,1],["Elixir Edp","Azzaro",24,1,1],["Forever Wanted Elixir Edp","Azzaro",43,1,1],["Detour Noir","Al Haramain",43,1,2],["Detour Eco","Al Haramain",1,2,2],["Detour Rouge","Al Haramain",24,1,2],["Detour Exclusif","Al Haramain",1,2,2],["L'Aventure","Al Haramain",66,2,1],["L'Aventure Intense","Al Haramain",1,2,1],["L'Aventure Blanche","Al Haramain",22,2,0],["L'Aventure Femme","Al Haramain",67,0,0],["L'Aventure Knight","Al Haramain",3,2,1],["L'Aventure Gold","Al Haramain",67,0,0],["Amber Oud Gold Edition","Al Haramain",74,1,2],["Amber Oud White Edition","Al Haramain",67,0,2],["Amber Oud Carbon Edition","Al Haramain",3,2,2],["Amber Oud Bleu Edition","Al Haramain",1,2,2],["Amber Oud Tobacco Edition","Al Haramain",24,1,2],["Amber Oud Ruby Edition","Al Haramain",74,1,2],["Amber Oud Dubai Night","Al Haramain",1,2,2],["Amber Oud Aqua Dubai","Al Haramain",80,2,2],["Amber Oud Gold Edition Extreme","Al Haramain",74,1,2],["Amber Oud Gold Edition Intense","Al Haramain",74,1,2],["Amber Oud Gold Edition Limited","Al Haramain",74,1,2],["Amber Oud Gold Edition Exclusive","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme","Al Haramain",74,1,2],["Amber Oud Gold Edition Royal","Al Haramain",74,1,2],["Amber Oud Gold Edition Classic","Al Haramain",74,1,2],["Amber Oud Gold Edition Prestige","Al Haramain",74,1,2],["Amber Oud Gold Edition Signature","Al Haramain",74,1,2],["Amber Oud Gold Edition Elite","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Intense","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Limited","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Exclusive","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Royal","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Classic","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Prestige","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Signature","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Elite","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Intense Limited","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Intense Exclusive","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Intense Royal","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Intense Classic","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Intense Prestige","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Intense Signature","Al Haramain",74,1,2],["Amber Oud Gold Edition Supreme Intense Elite","Al Haramain",74,1,2],["Aventus","Creed",59,2,2],["Aventus For Her","Creed",67,0,0],["Silver Mountain Water","Creed",81,3,2],["Green Irish Tweed","Creed",82,3,2],["Millésime Impérial","Creed",4,0,2],["Original Vetiver","Creed",3,2,2],["Original Santal","Creed",1,2,2],["Bois Du Portugal","Creed",35,2,2],["Virgin Island Water","Creed",83,3,2],["Tabarome","Creed",1,2,2],["Himalaya","Creed",81,3,2],["Viking","Creed",1,2,2],["Viking Cologne","Creed",1,2,2],["Love In White","Creed",67,0,0],["Wind Flowers","Creed",67,0,0],["Spring Flower","Creed",67,0,0],["Carmina","Creed",67,0,0],["Queen Of Silk","Creed",67,0,0],["Eladaria","Creed",67,0,0],["Absolu Aventus","Creed",59,2,2],["Royal Mayfair","Creed",22,2,2],["Delphinus","Creed",74,1,2],["Centaurus","Creed",24,1,2],["Oud Zarian","Creed",7,2,2],["Eros Parfum","Versace",3,2,1],["Eros Flame","Versace",1,2,1],["Eros Energy","Versace",78,3,1],["Dylan Blue Pour Homme","Versace",80,2,1],["Man Eau Fraiche","Versace",80,2,1],["Pour Homme","Versace",78,3,1],["Crystal Noir","Versace",74,1,0],["Bright Crystal","Versace",67,0,0],["Yellow Diamond","Versace",67,0,0],["Red Jeans","Versace",67,0,0],["Vanitas","Versace",67,0,0],["L'Homme","Versace",22,2,1],["Pour Homme Oud Noir","Versace",7,2,1],["Versense","Versace",84,3,0],["Atelier Cedrat De Diamante","Versace",66,2,2],["Atelier Eclat De Rose","Versace",75,0,2],["Atelier Encens Supreme","Versace",85,1,2],["Atelier Santal Boisé","Versace",86,2,2],["Good Girl","Carolina Herrera",67,0,0],["Good Girl Blush","Carolina Herrera",67,0,0],["Good Girl Supreme","Carolina Herrera",67,0,0],["Very Good Girl","Carolina Herrera",67,0,0],["Very Good Girl Elixir","Carolina Herrera",67,0,0],["212 Vip","Carolina Herrera",1,2,0],["212 Vip Black","Carolina Herrera",24,1,0],["212 Heroes","Carolina Herrera",35,2,0],["212 Sexy","Carolina Herrera",67,0,0],["212 Men","Carolina Herrera",1,2,1],["212 Men Nyc","Carolina Herrera",1,2,1],["212 Vip Men","Carolina Herrera",1,2,1],["212 Vip Black Elixir","Carolina Herrera",24,1,1],["Bad Boy","Carolina Herrera",1,2,1],["Bad Boy Le Parfum","Carolina Herrera",1,2,1],["Bad Boy Cobalt","Carolina Herrera",1,2,1],["Amber Desire","Carolina Herrera",72,1,0],["Neroli Bohème","Carolina Herrera",67,0,0],["Confidential Oud Couture","Carolina Herrera",35,2,0],["Boss Bottled Edt","Hugo Boss",1,2,1],["Boss Bottled Edp","Hugo Boss",1,2,1],["Boss Bottled Infinite","Hugo Boss",3,2,1],["Boss Bottled Tonic","Hugo Boss",78,3,1],["Boss The Scent Edt","Hugo Boss",29,1,1],["Boss The Scent Intense Edp","Hugo Boss",29,1,1],["Hugo Man Edt","Hugo Boss",87,3,1],["Hugo Just Different Edt","Hugo Boss",3,2,1],["Boss Bottled Night Edt","Hugo Boss",3,2,1],["Boss Ma Vie Edp","Hugo Boss",67,0,0],["Boss Femme Edp","Hugo Boss",67,0,0],["Boss The Scent For Her Edp","Hugo Boss",67,0,0],["Boss The Scent Le Parfum Edp","Hugo Boss",67,0,0],["Boss Bottled Oud","Hugo Boss",7,2,1],["Boss Bottled Elixir","Hugo Boss",1,2,1],["Boss The Scent Le Parfum","Hugo Boss",7,2,1],["Boss The Scent Absolute","Hugo Boss",7,2,1],["Hugo Energise","Hugo Boss",80,2,1],["Hugo Just Different","Hugo Boss",87,3,1],["Boss Soul","Hugo Boss",7,2,1],["Boss Selection","Hugo Boss",3,2,1],["Boss Bottled Sport","Hugo Boss",3,2,1],["Boss Bottled Unlimited","Hugo Boss",78,3,1],["Boss Bottled Night","Hugo Boss",3,2,1],["Boss Ma Vie L'Eau","Hugo Boss",4,0,0],["Boss Femme","Hugo Boss",4,0,0],["Boss Nuit Pour Femme","Hugo Boss",4,0,0],["Boss Orange","Hugo Boss",4,0,0],["Boss The Scent For Her","Hugo Boss",4,0,0],["Boss The Scent Magnetic","Hugo Boss",4,0,0],["Boss Alive","Hugo Boss",4,0,0],["Boss The Scent Private Accord","Hugo Boss",4,0,0],["Hugo Reversed","Hugo Boss",3,2,1],["Terre D'Hermès Edt","Hermès",66,2,1],["Terre D'Hermès Edp","Hermès",66,2,1],["Terre D'Hermès Eau Très Fraîche","Hermès",66,2,1],["Terre D'Hermès Eau Givrée","Hermès",66,2,1],["H24 Edt","Hermès",87,3,1],["H24 Herbes Vives Edp","Hermès",68,3,1],["Un Jardin Sur Le Nil Edt","Hermès",88,3,2],["Un Jardin Sur Le Toit Edt","Hermès",88,3,2],["Un Jardin Méditerranéen Edt","Hermès",88,3,2],["Un Jardin D'Amalfi Edt","Hermès",88,3,2],["Un Jardin En Méditerranée Edt","Hermès",88,3,2],["Un Jardin Sur Le Toit Edt","Hermès",88,3,2],["24 Faubourg Edp","Hermès",67,0,0],["24 Faubourg Edt","Hermès",67,0,0],["Calèche Edp","Hermès",67,0,0],["Calèche Edt","Hermès",67,0,0],["Elixir Des Merveilles Edp","Hermès",43,1,0],["Elixir Des Merveilles Bleue Edp","Hermès",43,1,0],["Barénia Edp","Hermès",89,2,0],["Barénia Eau De Parfum Intense","Hermès",89,2,0],["Barénia Eau De Parfum","Hermès",89,2,0],["Hermessence Collection Edp","Hermès",22,2,2],["Oud Alezan Edp","Hermès",22,2,2],["Épice Marine Edp","Hermès",22,2,2],["Ambre Narguilé Edp","Hermès",43,1,2],["Poivre Samarcande Edp","Hermès",1,2,2],["Vanille Galante Edp","Hermès",67,0,2],["Brin De Réglisse Edp","Hermès",22,2,2],["Black Orchid Edp","Tom Ford",33,1,2],["Black Orchid Edt","Tom Ford",33,1,2],["Tobacco Vanille Edp","Tom Ford",29,1,2],["Lost Cherry Edp","Tom Ford",90,1,2],["Velvet Orchid Edp","Tom Ford",67,0,0],["Fucking Fabulous Edp","Tom Ford",60,1,2],["Oud Wood Edp","Tom Ford",7,2,2],["Noir De Noir Edp","Tom Ford",33,1,2],["White Patchouli Edp","Tom Ford",91,2,0],["Black Orchid Parfum","Tom Ford",33,1,2],["Neroli Portofino Edt","Tom Ford",78,3,2],["Private Blend Oud Fleur Edp","Tom Ford",22,2,2],["Fuckin’ Fabulous Edp","Tom Ford",29,1,2],["Delina Edp","Parfums De Marly",67,0,0],["Delina Exclusif Edp","Parfums De Marly",74,1,0],["Delina La Rosée Edp","Parfums De Marly",67,0,0],["Valaya Edp","Parfums De Marly",92,0,0],["Valaya Exclusif Edp","Parfums De Marly",92,0,0],["Castley Edp","Parfums De Marly",22,2,0],["Palatine Edp","Parfums De Marly",59,2,0],["Althaïr Edp","Parfums De Marly",22,2,2],["Haltane Edp","Parfums De Marly",1,2,2],["Layton Edp","Parfums De Marly",24,1,2],["Layton Exclusif Edp","Parfums De Marly",24,1,2],["Greenley Edp","Parfums De Marly",59,2,2],["Perseus Edp","Parfums De Marly",3,2,2],["Godolphin Edp","Parfums De Marly",93,2,2],["Darley Edp","Parfums De Marly",70,1,2],["Habdan Edp","Parfums De Marly",22,2,2],["Oajan Edp","Parfums De Marly",24,1,2],["Stronger With You Edt","Giorgio Armani",60,1,1],["Stronger With You Intensely Edp","Giorgio Armani",29,1,1],["Stronger With You Absolutely Edp","Giorgio Armani",43,1,1],["Stronger With You Leather Edp","Giorgio Armani",71,2,1],["Stronger With You Oud Edp","Giorgio Armani",7,2,1],["Stronger With You Only Edp","Giorgio Armani",67,0,1],["Stronger With You Freeze Edp","Giorgio Armani",94,3,1],["Stronger With You Amber Edp","Giorgio Armani",24,1,1],["Stronger With You Parfum","Giorgio Armani",24,1,1],["Stronger With You Tobacco Edp","Giorgio Armani",24,1,1],["Because It'S You Edp","Giorgio Armani",67,0,0],["Because It'S You Intensely Edp","Giorgio Armani",95,0,0],["Armani Code Edt","Giorgio Armani",29,1,1],["Armani Code Profumo Edp","Giorgio Armani",29,1,1],["Armani Code Absolu Edp","Giorgio Armani",29,1,1],["Armani Code Parfum","Giorgio Armani",29,1,1],["Acqua Di Giò Edt","Giorgio Armani",94,3,1],["Acqua Di Giò Profondo Edp","Giorgio Armani",94,3,1],["Acqua Di Giò Absolu Edp","Giorgio Armani",80,2,1],["Acqua Di Giò Elixir Edp","Giorgio Armani",94,3,1],["Si Edp","Giorgio Armani",89,2,0],["Si Passione Edp","Giorgio Armani",95,0,0],["Si Fiori Edp","Giorgio Armani",95,0,0],["Si Intense Edp","Giorgio Armani",89,2,0],["My Way Edp","Giorgio Armani",67,0,0],["My Way Intense Edp","Giorgio Armani",67,0,0],["My Way Parfum","Giorgio Armani",67,0,0],["My Way Nectar Edp","Giorgio Armani",67,0,0],["Acqua Di Giòia Edp","Giorgio Armani",96,3,0],["Acqua Di Giòia Essenza Edp","Giorgio Armani",96,3,0],["Donna Born In Roma Edp","Valentino",22,2,0],["Donna Born In Roma Intense Edp","Valentino",74,1,0],["Donna Born In Roma Coral Fantasy Edp","Valentino",4,0,0],["Donna Born In Roma Green Stravaganza Edp","Valentino",84,3,0],["Valentina Edp","Valentino",67,0,0],["Valentina Assoluto Edp","Valentino",67,0,0],["Valentina Pink Edp","Valentino",4,0,0],["Valentina Oud Mystique Edp","Valentino",7,2,0],["Valentino Uomo Edt","Valentino",1,2,1],["Valentino Uomo Intense Edp","Valentino",1,2,1],["Valentino Uomo Noir Absolu Edp","Valentino",3,2,1],["Valentino Uomo Born In Roma Edp","Valentino",43,1,1],["Imagination","Louis Vuitton",3,2,2],["L'Immensité","Louis Vuitton",68,3,1],["Afternoon Swim","Louis Vuitton",78,3,2],["Attrape-Rêves","Louis Vuitton",67,0,0],["Heures D'Absence","Louis Vuitton",67,0,0],["Le Jour Se Lève","Louis Vuitton",67,0,0],["Rose Des Vents","Louis Vuitton",67,0,0],["Cœur Battant","Louis Vuitton",67,0,0],["Matière Noire","Louis Vuitton",22,2,2],["Spell On You","Louis Vuitton",67,0,0],["Pacific Chill","Louis Vuitton",78,3,2],["California Dream","Louis Vuitton",78,3,2],["City Of Stars","Louis Vuitton",78,3,2],["Apogée","Louis Vuitton",67,0,0],["Au Hasard","Louis Vuitton",1,2,2],["Cactus Garden","Louis Vuitton",81,3,2],["Contre Moi","Louis Vuitton",67,0,0],["On The Beach","Louis Vuitton",78,3,2],["Les Sables Roses","Louis Vuitton",67,0,2],["Ombre Nomade","Louis Vuitton",6,2,2],["Symphony","Louis Vuitton",67,0,2],["Dancing Blossom","Louis Vuitton",67,0,2],["Myriad","Louis Vuitton",67,0,2],["Rhapsody","Louis Vuitton",67,0,2],["Paradoxe Eau De Parfum","Prada",67,0,0],["Paradoxe Intense Eau De Parfum","Prada",74,1,0],["Paradoxe Virtual Flower Eau De Parfum","Prada",4,0,0],["Paradoxe Radical Essence Parfum","Prada",43,1,0],["Luna Rossa Eau De Parfum","Prada",68,3,1],["Luna Rossa Ocean Eau De Parfum","Prada",94,3,1],["Luna Rossa Carbon Eau De Parfum","Prada",3,2,1],["Luna Rossa Extreme Eau De Parfum","Prada",1,2,1],["Luna Rossa Sport Eau De Parfum","Prada",94,3,1],["Luna Rossa Black Eau De Parfum","Prada",3,2,1],["Luna Rossa Ocean Eau De Toilette","Prada",94,3,1],["Les Infusions De Mandarine Eau De Parfum","Prada",78,3,2],["Les Infusions De Vetiver Eau De Parfum","Prada",3,2,2],["Les Infusions De Iris Eau De Parfum","Prada",67,0,2],["Les Infusions De Rose Eau De Parfum","Prada",67,0,2],["Les Infusions De Vanille Eau De Parfum","Prada",97,1,2],["Les Infusions De Cèdre Eau De Parfum","Prada",1,2,2],["Les Infusions De Gingembre Eau De Parfum","Prada",78,3,2],["Les Infusions De Rhubarbe Eau De Parfum","Prada",4,0,2],["Les Infusions De Figue Eau De Parfum","Prada",59,2,2],["Prada Candy Eau De Parfum","Prada",8,4,0],["Prada Candy Night Eau De Parfum","Prada",8,4,0],["Prada Candy Florale Eau De Parfum","Prada",61,4,0],["Prada Candy Kiss Eau De Parfum","Prada",61,4,0],["Prada Candy Gloss Eau De Parfum","Prada",56,4,0],["Prada Candy L'Eau Eau De Parfum","Prada",61,4,0],["Prada Candy Sugar Pop Eau De Parfum","Prada",56,4,0],["Tease Eau De Parfum","Victoria'S Secret",67,0,0],["Tease Rebel Eau De Parfum","Victoria'S Secret",67,0,0],["Love Spell Eau De Toilette","Victoria'S Secret",4,0,0],["Very Sexy Eau De Parfum","Victoria'S Secret",33,1,0],["Very Sexy Now Eau De Parfum","Victoria'S Secret",67,0,0],["Bombshell Eau De Parfum","Victoria'S Secret",95,0,0],["Bombshell Intense Eau De Parfum","Victoria'S Secret",95,0,0],["Heavenly Eau De Parfum","Victoria'S Secret",67,0,0],["Scandalous Eau De Parfum","Victoria'S Secret",74,1,0],["Victoria Eau De Parfum","Victoria'S Secret",67,0,0],["Love Eau De Parfum","Victoria'S Secret",95,0,0],["Angelic Eau De Parfum","Victoria'S Secret",67,0,0],["Very Sexy Angel Eau De Parfum","Victoria'S Secret",67,0,0],["Love Addict Eau De Parfum","Victoria'S Secret",95,0,0],["Velvet Petals Eau De Parfum","Victoria'S Secret",67,0,0],["Secret Charm Eau De Parfum","Victoria'S Secret",95,0,0],["Love Me Eau De Parfum","Victoria'S Secret",67,0,0],["Fantasy Eau De Parfum","Victoria'S Secret",95,0,0],["Midnight Fantasy Eau De Parfum","Victoria'S Secret",95,0,0],["Love By Victoria Eau De Parfum","Victoria'S Secret",95,0,0],["Bombshell Seduction Eau De Parfum","Victoria'S Secret",95,0,0],["Very Sexy Now Eau De Parfum","Victoria'S Secret",67,0,0],["Tease Rebel Eau De Parfum","Victoria'S Secret",67,0,0],["Love Spell Eau De Parfum","Victoria'S Secret",95,0,0],["Shalimar Eau De Parfum","Guerlain",98,1,0],["Shalimar Souffle De Parfum","Guerlain",67,0,0],["Shalimar Parfum Initial Eau De Parfum","Guerlain",67,0,0],["Shalimar Cologne","Guerlain",99,3,0],["Mon Guerlain Eau De Parfum","Guerlain",74,1,0],["Mon Guerlain Bloom Of Rose Eau De Parfum","Guerlain",67,0,0],["Mon Guerlain Intense Eau De Parfum","Guerlain",74,1,0],["La Petite Robe Noire Eau De Parfum","Guerlain",95,0,0],["La Petite Robe Noire Intense Eau De Parfum","Guerlain",95,0,0],["La Petite Robe Noire Black Perfecto Eau De Parfum","Guerlain",67,0,0],["L'Instant De Guerlain Eau De Parfum","Guerlain",67,0,0],["L'Instant De Guerlain Eau De Toilette","Guerlain",67,0,0],["Idylle Eau De Parfum","Guerlain",67,0,0],["Idylle Eau De Toilette","Guerlain",67,0,0],["Philosykos Eau De Toilette","Diptyque",59,2,2],["Do Son Eau De Toilette","Diptyque",75,0,2],["L'Ombre Dans L'Eau Eau De Toilette","Diptyque",4,0,2],["Tubéreuse Eau De Toilette","Diptyque",75,0,2],["Eau Rose Eau De Toilette","Diptyque",75,0,2],["Fleur De Peau Eau De Parfum","Diptyque",67,0,2],["Volutes Eau De Parfum","Diptyque",98,1,2],["Santé Eau De Toilette","Diptyque",78,3,2],["Oud Palao Eau De Parfum","Diptyque",18,2,2],["Do Son Eau De Parfum","Diptyque",75,0,2],["English Pear & Freesia Cologne","Jo Malone",4,0,2],["Peony & Blush Suede Cologne","Jo Malone",75,0,0],["Lime Basil & Mandarin Cologne","Jo Malone",78,3,2],["Wood Sage & Sea Salt Cologne","Jo Malone",3,2,2],["Pomegranate Noir Cologne","Jo Malone",90,1,0],["Nectarine Blossom & Honey Cologne","Jo Malone",4,0,0],["Red Roses Cologne","Jo Malone",75,0,0],["Amber & Lavender Cologne","Jo Malone",74,1,2],["Peony & Blush Suede Cologne","Jo Malone",75,0,0],["Wild Bluebell Cologne","Jo Malone",75,0,0],["English Oak & Redcurrant Cologne","Jo Malone",59,2,2],["Ralph Eau De Parfum","Ralph Lauren",67,0,0],["Ralph Eau De Toilette","Ralph Lauren",67,0,0],["Romance Eau De Parfum","Ralph Lauren",67,0,0],["Romance Eau De Toilette","Ralph Lauren",67,0,0],["Notorious Eau De Parfum","Ralph Lauren",67,0,0],["Blue Eau De Toilette","Ralph Lauren",68,3,1],["Polo Black Eau De Parfum","Ralph Lauren",3,2,1],["Polo Red Eau De Parfum","Ralph Lauren",1,2,1],["Polo Blue Eau De Parfum","Ralph Lauren",68,3,1],["Polo Green Eau De Parfum","Ralph Lauren",3,2,1],["Polo Eau De Toilette","Ralph Lauren",3,2,1],["Qaeed Al Fursan","Lattafa",7,2,2],["Eclaire","Lattafa",100,0,0],["Dynasty","Lattafa",1,2,2],["The Kingdom (Women)","Lattafa",100,0,0],["Bright Peach","Maison Alhambra",4,0,2],["Woody Oud","Maison Alhambra",1,2,2],["Lovely Cherie","Maison Alhambra",101,4,2],["Toscano Leather","Maison Alhambra",71,2,2],["Yeah","Maison Alhambra",11,3,2],["Tobacco Touch","Maison Alhambra",102,1,2],["Jorge Di Profumo","Maison Alhambra",94,3,2],["Porto Neroli","Maison Alhambra",78,3,2],["Intense Peach","Maison Alhambra",4,0,2],["Tabac","Maison Alhambra",103,1,2],["Amber & Leather","Maison Alhambra",104,1,2],["Black Origami","Maison Alhambra",105,0,2],["Floral Ambrosia","Maison Alhambra",67,0,2],["Kingsman","Maison Alhambra",3,2,2],["Rose Oud","Maison Alhambra",74,1,2],["Karat","Maison Alhambra",8,4,2],["Opera Noir","Maison Alhambra",33,1,2],["Amberley Ombre Blue","Maison Alhambra",106,2,2],["Amberley Pur Oud","Maison Alhambra",27,2,2],["Evoke For Him","Ajmal",81,3,1],["Blu","Ajmal",96,3,1],["Amber Wood","Ajmal",43,1,2],["Wisal Layel","Ajmal",107,0,2],["Amber Musc","Ajmal",108,1,2],["Patchouli Wood","Ajmal",1,2,2],["Moshriqa","Ajmal",109,0,2],["Musk Rose","Ajmal",110,0,2],["Oudh Mukhallat","Ajmal",111,2,2],["Dahn Al Oudh Zayeed","Ajmal",112,2,2],["Majmua","Ajmal",113,0,2],["1001 Nights","Ajmal",1,2,2],["Kuro","Ajmal",10,3,2],["Silver Shade","Ajmal",58,0,2],["Wisal Dhahab","Ajmal",33,1,2],["Bombay Dreams","Ajmal",75,0,0],["Artisan Fleur Silk","Ajmal",75,0,0],["Amber Musc Noir (Amber Musk Edp)","Ajmal",108,1,2],["Ambre Pimente","Ajmal",24,1,1],["Sacred Love","Ajmal",50,3,0],["Bling (Women)","Ajmal",75,0,0],["Amaze","Ajmal",11,3,1],["Song Of Oud","Ajmal",27,2,2],["Amber Wood Noir","Ajmal",114,2,2],["Silent Storm","Ajmal",115,3,2],["Zeal","Ajmal",10,3,2],["Mukhalat Al Raki","Ajmal",92,0,2],["Colaba Mukhalat","Ajmal",116,0,2],["Vanilla Amber Oil","Ajmal",41,4,2],["Amber Is Great","Zimaya",117,1,2],["Yaa Umree","Zimaya",118,0,0],["Mazaaj Infused","Zimaya",65,4,1],["Hawwa Pink","Zimaya",4,0,0],["Hawwa Red","Zimaya",4,0,0],["Itqan Noir","Zimaya",1,2,2],["Stallion","Zimaya",119,3,2],["Legend Edt","Montblanc",68,3,1],["Legend Edp","Montblanc",68,3,1],["Legend Spirit","Montblanc",3,2,1],["Legend Blue","Montblanc",21,3,1],["Legend Red","Montblanc",59,2,1],["Legend Night","Montblanc",3,2,1],["Explorer","Montblanc",3,2,1],["Signature","Montblanc",110,0,0],["Signature Absolue","Montblanc",120,0,0],["Instant Crush","Mancera",74,1,2],["Cedrat Boise","Mancera",78,3,2],["Red Tobacco","Mancera",121,1,2],["Black Vanilla","Mancera",24,1,2],["Feminity","Mancera",58,0,0],["Pearl","Mancera",122,0,0],["Velvet Vanilla","Mancera",67,0,0],["Roses Vanille","Mancera",67,0,0],["Hindu Kush","Mancera",35,2,2],["Holiday","Mancera",123,3,2],["Aoud Lemon Mint","Mancera",12,3,2],["French Riviera","Mancera",78,3,2],["Wind Wood","Mancera",22,2,1],["Roses Greedy","Mancera",61,4,0]]}</script>
+<script type="application/json" id="nycData">{"stores":[["Bluemercury",40.733702,-73.999273,0],["Bluemercury",40.737541,-73.990341,0],["Bluemercury",40.715165,-74.010962,0],["Bluemercury",40.762036,-73.979137,0],["Bluemercury",40.767213,-73.962865,0],["Bluemercury",40.771725,-73.958881,0],["The Conservatory",40.753394,-74.001055,0],["New London Pharmacy",40.744902,-73.998508,0],["Bloomingdale's",40.722156,-73.999218,0],["Cos Bar",40.713923,-74.015717,0],["Macy's",40.750831,-73.989096,0],["Nordstrom",40.766245,-73.981246,0],["Saks Fifth Avenue",40.758096,-73.976966,0],["Scent Bar",40.723399,-73.993723,0],["Aedes Perfumery",40.715104,-73.991544,1],["BYREDO",40.723227,-74.001718,1],["C.O. Bigelow Chemists",40.733879,-73.999031,1],["diptyque",40.716228,-73.959307,1],["diptyque",40.72309,-73.994661,1],["diptyque",40.735046,-74.004761,1],["diptyque",40.768553,-73.983187,1],["diptyque",40.774133,-73.963467,1],["diptyque",40.752336,-73.975471,1],["D.S. & DURGA",40.723258,-73.99585,1],["D.S. & DURGA",40.717861,-73.959542,1],["Fueguia 1833",40.72027,-73.999876,1],["Fueguia 1833",40.773638,-73.964363,1],["Jo Malone London",40.753467,-74.001361,1],["Jo Malone London",40.768188,-73.983064,1],["Jo Malone London",40.772228,-73.961151,1],["Jo Malone London",40.712818,-74.014974,1],["Kilian Paris",40.738897,-74.008253,1],["LAFCO (Candles)",40.727754,-73.992703,1],["Le Labo",40.705768,-74.008546,1],["Le Labo",40.717976,-73.959886,1],["Le Labo",40.723062,-73.994135,1],["Le Labo",40.736699,-74.003766,1],["Le Labo",40.74555,-73.987952,1],["Le Labo",40.767319,-73.969179,1],["MALIN+GOETZ",40.687406,-73.989889,1],["MALIN+GOETZ",40.77728,-73.979109,1],["MALIN+GOETZ",40.742334,-73.996555,1],["MALIN+GOETZ",40.744026,-73.98912,1],["The Maker",40.740572,-74.000882,1],["Parfums de Marly",40.739019,-74.007845,1],["Trudon (Candles)",40.724119,-74.001408,1],["Brooklyn Candle Studio",40.656604,-74.00784,1],["CANDLE.NYC",40.72238,-73.995303,1],["Pearlita (Kismet Olfactive)",40.7195,-73.995609,1],["Bloomingdale's",40.762268,-73.967247,0],["Bergdorf Goodman",40.763624,-73.973993,0],["Farmaceutica di Santa Maria Novella",40.724202,-73.995827,1]],"tour":[["D.S. & DURGA",40.723258,-73.99585],["diptyque",40.72309,-73.994661],["CANDLE.NYC",40.72238,-73.995303],["Le Labo",40.723066,-73.994123],["Pearlita (Kismet Olfactive)",40.7195,-73.995609],["Fueguia 1833",40.720262,-73.999876],["Scent Bar NYC",40.723399,-73.993723],["Trudon (Candles)",40.724119,-74.001408],["LAFCO (Candles)",40.727754,-73.992703],["BYREDO",40.723227,-74.001718],["Aedes Perfumery",40.715104,-73.991544],["MALIN+GOETZ",40.723113,-73.994173],["Bloomingdale's",40.762268,-73.967247],["Nordstrom",40.766245,-73.981246],["Bluemercury",40.762036,-73.979137],["Saks Fifth Avenue",40.758096,-73.976966],["Bergdorf Goodman",40.763624,-73.973993],["Farmaceutica di Santa Maria Novella",40.724202,-73.995827],["The Conservatory",40.753394,-74.001055]]}</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const hooks={}; // per-graphic step handlers
+const C={coral:'#E28B63',cinnamon:'#C2563E',peony:'#D88AA2',plum:'#5C1638',sage:'#A9BFAF',cypress:'#2D5A5E',breeze:'#80AACE',marine:'#385974',orchid:'#D3AFD8',jasmine:'#FBF5EC',blush:'#EBCAC0',mist:'#DCE3EA',charcoal:'#2F2D2B',mute:'#6f6a66',card:'#FFFDF9'};
+
+/* ---- scrolly engine ---- */
+const io=new IntersectionObserver(es=>{
+  for(const e of es){ if(!e.isIntersecting) continue;
+    const st=e.target, sec=st.closest('.sec'), g=sec.querySelector('.graphic');
+    sec.querySelectorAll('.step').forEach(s=>s.classList.toggle('on',s===st));
+    g.dataset.step=st.dataset.step;
+    hooks[g.id]?.(+st.dataset.step,st);
+  }
+},{rootMargin:'-50% 0px -50% 0px'});
+$$('.step').forEach(s=>io.observe(s));
+
+/* transitions between graphs: each chart card blurs in as its section arrives; headings rise in */
+const revealObs=new IntersectionObserver(es=>{for(const e of es) if(e.isIntersecting){e.target.classList.add('in');revealObs.unobserve(e.target);}},{threshold:.15});
+$$('.graphic,.reveal').forEach(el=>revealObs.observe(el));
+
+/* the page takes on each section's scent family (background + aura cross-fade) */
+const scentObs=new IntersectionObserver(es=>{for(const e of es) if(e.isIntersecting){
+  document.body.dataset.scent=e.target.dataset.scent;
+  $$('.nav a.l').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));}},{rootMargin:'-45% 0px -50% 0px'});
+$$('[data-scent]:not(body)').forEach(s=>scentObs.observe(s));
+addEventListener('scroll',()=>{const h=document.documentElement;$('#progress').style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';},{passive:true});
+
+/* 01 world revenue — custom "you draw it" (Statista Market Insights, billion USD) */
+const ACT=[46.62,46.59,43.57,45.51,48.03,51.34,53.18,54.76,56.65]; // 2018–2026
+const PROJ=[59.07,61.63,64.29,67.03,69.85];                         // 2027–2031
+const dsvg=$('#drawSvg'), msg=$('#drawMsg'), revBtn=$('#revealBtn'), resetBtn=$('#resetBtn');
+let wStep=0, guess=[null,null,null,null,null], revealed=false, drawing=false;
+const anim={act:'off',proj:'off'}; // off -> pending -> running -> done
+const YMAX=80, fmt=v=>'$'+v.toFixed(1)+'B';
+let sc;
+function drawWorld(){
+  const W=dsvg.clientWidth,H=dsvg.clientHeight; if(!W||!H) return;
+  const m={l:52,r:20,t:14,b:28}, narrow=W<520;
+  const x=yr=>m.l+(yr-2018)/13*(W-m.l-m.r), y=v=>m.t+(1-v/YMAX)*(H-m.t-m.b);
+  sc={x,y,m,W,H};
+  const line=pts=>pts.map(([a,b],i)=>(i?'L':'M')+x(a).toFixed(1)+' '+y(b).toFixed(1)).join(' ');
+  let s=`<defs><linearGradient id="wfill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${C.coral}" stop-opacity=".28"/><stop offset="1" stop-color="${C.coral}" stop-opacity="0"/></linearGradient></defs>`;
+  for(const v of [0,20,40,60,80]) s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'rgba(47,45,43,.1)':C.charcoal}" ${v?'stroke-dasharray="3 5"':'stroke-width="1.5"'}/><text x="${m.l-10}" y="${y(v)+4}" font-size="11" fill="${C.mute}" text-anchor="end">${v?'$'+v+'B':'0'}</text>`;
+  for(let yr=2018;yr<=2031;yr++){ if(yr%2&&yr!==2031) continue; if(narrow&&yr%4&&yr!==2031) continue;
+    s+=`<text x="${x(yr)}" y="${H-6}" font-size="11" fill="${C.mute}" text-anchor="middle">${yr}</text>`; }
+  if(wStep>=3||revealed){
+    s+=`<rect x="${x(2026)}" y="${m.t}" width="${x(2031)-x(2026)}" height="${H-m.t-m.b}" fill="${C.coral}" opacity=".1" rx="8"/>`;
+    if(guess[0]===null&&!revealed) s+=`<text x="${(x(2026)+x(2031))/2}" y="${y(40)}" font-size="14" font-weight="600" fill="${C.cinnamon}" text-anchor="middle">Drag here to draw</text><text x="${(x(2026)+x(2031))/2}" y="${y(40)+20}" font-size="11" fill="${C.mute}" text-anchor="middle">2027 → 2031</text>`;
+  }
+  const actPts=ACT.map((v,i)=>[2018+i,v]);
+  if(anim.act==='done') s+=`<path d="${line(actPts)} L${x(2026)} ${y(0)} L${x(2018)} ${y(0)} Z" fill="url(#wfill)" filter="url(#wc)"/>`;
+  s+=`<path data-a="act" d="${line(actPts)}" fill="none" stroke="${C.cinnamon}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/>`;
+  if(anim.act==='done'){
+    s+=`<circle cx="${x(2026)}" cy="${y(56.65)}" r="6" fill="${C.card}" stroke="${C.cinnamon}" stroke-width="3"/><text x="${x(2026)-10}" y="${y(56.65)-14}" font-size="13" font-weight="700" fill="${C.charcoal}" text-anchor="end">2026: $56.65B</text>`;
+    s+=`<text x="${x(2018)+4}" y="${y(46.62)-14}" font-size="12" font-weight="500" fill="${C.mute}">$46.62B</text>`;
+  }
+  if(wStep===2&&!revealed) s+=`<circle cx="${x(2020)}" cy="${y(43.57)}" r="12" fill="${C.coral}" opacity=".25"/><circle cx="${x(2020)}" cy="${y(43.57)}" r="5" fill="${C.cinnamon}"/><text x="${x(2020)}" y="${y(43.57)+32}" font-size="12" font-weight="600" fill="${C.cinnamon}" text-anchor="middle">2020: $43.57B (−6.5%)</text>`;
+  const gp=[[2026,56.65]]; for(let i=0;i<5&&guess[i]!==null;i++) gp.push([2027+i,guess[i]]);
+  if(gp.length>1){ const [ly,lv]=gp[gp.length-1];
+    s+=`<path d="${line(gp)}" fill="none" stroke="${C.coral}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s+=gp.slice(1).map(([a,b])=>`<circle cx="${x(a)}" cy="${y(b)}" r="4" fill="${C.coral}"/>`).join('');
+    s+=`<text x="${x(ly)-8}" y="${y(lv)+(lv>PROJ[4]?-14:24)}" font-size="12" font-weight="600" fill="${C.coral}" text-anchor="end">You: ${fmt(lv)}</text>`; }
+  if(revealed){
+    const pp=line([[2026,56.65],...PROJ.map((v,i)=>[2027+i,v])]);
+    if(anim.proj!=='done') s+=`<path data-a="proj" d="${pp}" fill="none" stroke="${C.charcoal}" stroke-width="3" pathLength="1"/>`;
+    else s+=`<path d="${pp}" fill="none" stroke="${C.charcoal}" stroke-width="3" stroke-dasharray="8 7" stroke-linecap="round"/>`+
+      `<circle cx="${x(2031)}" cy="${y(69.85)}" r="6" fill="${C.charcoal}"/><text x="${x(2031)-8}" y="${y(69.85)+(guess[4]!==null&&guess[4]>69.85?26:-14)}" font-size="13" font-weight="700" fill="${C.charcoal}" text-anchor="end">Projected: $69.85B</text>`;
+  }
+  dsvg.innerHTML=s;
+  for(const p of dsvg.querySelectorAll('path[data-a]')){ const kk=p.dataset.a;
+    p.style.strokeDasharray='1'; p.style.strokeDashoffset=anim[kk]==='done'?'0':'1';
+    if(anim[kk]==='pending'){ anim[kk]='running';
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{p.style.transition='stroke-dashoffset 1.6s cubic-bezier(.22,.7,.2,1)';p.style.strokeDashoffset='0';}));
+      setTimeout(()=>{anim[kk]='done';drawWorld();},1650); }
+    else if(anim[kk]==='running') p.style.strokeDashoffset='0'; }
+}
+function setMsg(){
+  if(revealed){ if(guess[4]===null){msg.textContent='Here’s the projection. Press Redraw to try your own guess.';return;}
+    const err=(guess[4]-69.85)/69.85*100, a=Math.abs(err);
+    msg.textContent=`${a<=5?'Spot on!':a<=15?'Close!':'Not quite.'} You guessed ${fmt(guess[4])} for 2031. That’s ${a.toFixed(0)}% ${err>0?'too high':'too low'}.`; return; }
+  if(wStep<3){msg.textContent='Scroll on to make your guess.';return;}
+  const n=guess.filter(v=>v!==null).length;
+  msg.textContent=n===5?'Done. Press “Show me how I did.”':n?`Keep going: ${5-n} more year${5-n>1?'s':''}.`:'Drag across the shaded area to draw 2027–2031.';
+}
+function sync(){ revBtn.disabled=revealed||wStep<3||guess.includes(null); resetBtn.hidden=!revealed&&guess[0]===null; setMsg(); drawWorld(); }
+function setGuess(e){
+  const r=dsvg.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top, {m,W,H}=sc;
+  const yr=Math.round(2018+(px-m.l)/(W-m.l-m.r)*13); if(yr<2027||yr>2031) return;
+  guess[yr-2027]=Math.max(0,Math.min(YMAX,(1-(py-m.t)/(H-m.t-m.b))*YMAX));
+  for(let i=1;i<5;i++) if(guess[i]!==null) for(let j=0;j<i;j++) if(guess[j]===null){ // fill skipped years
+    const pv=j?guess[j-1]:56.65; guess[j]=pv+(guess[i]-pv)/(i-j+1); }
+  sync();
+}
+dsvg.addEventListener('pointerdown',e=>{ if(wStep<3||revealed) return; drawing=true; dsvg.classList.add('drawing'); dsvg.setPointerCapture(e.pointerId); setGuess(e); });
+dsvg.addEventListener('pointermove',e=>{ if(drawing) setGuess(e); });
+const stopDraw=()=>{drawing=false;dsvg.classList.remove('drawing');};
+dsvg.addEventListener('pointerup',stopDraw); dsvg.addEventListener('pointercancel',stopDraw);
+revBtn.onclick=()=>{revealed=true;anim.proj='pending';sync();};
+resetBtn.onclick=()=>{revealed=false;anim.proj='off';guess=[null,null,null,null,null];sync();};
+hooks['g-world']=n=>{wStep=n; if(n>=1&&anim.act==='off') anim.act='pending';
+  if(n===4&&!revealed){revealed=true;anim.proj='pending';} sync();};
+const worldRO=new ResizeObserver(drawWorld); worldRO.observe(dsvg);
+
+/* 03 new releases by year (Parfumo, from the "New Releases by Year" sheet) */
+const REL=[ // year, total, women, men, unisex
+ [2010,2447,1179,464,803],[2011,2740,1298,521,920],[2012,3688,1793,642,1253],[2013,4020,1872,716,1433],
+ [2014,4584,1941,840,1803],[2015,5039,1974,819,2246],[2016,5560,2073,796,2691],[2017,5840,2165,848,2826],
+ [2018,6306,2125,793,3388],[2019,6293,1929,725,3638],[2020,5581,1620,523,3441],[2021,5860,1232,606,4022],
+ [2022,6714,1192,651,4872],[2023,8029,1575,791,5676],[2024,11186,2058,917,8161],[2025,13223,2322,960,9825],[2026,9913,1903,759,7371]];
+const RMAX=14000, nf=n=>n.toLocaleString('en-US'), pc=v=>(v/RMAX*100).toFixed(2)+'%', kf=v=>(v/1000).toFixed(1)+'k';
+$('#bars').innerHTML=[4000,8000,12000].map(v=>`<div class="ygrid" style="bottom:${pc(v)}"><span>${nf(v)}</span></div>`).join('')+
+ REL.map(([y,t,w,m,u],i)=>{const top=Math.max(t,w+m+u), lab=y===2026?'2026*':String(y), minor='';
+  return `<div class="bar" style="--d:${i}" title="${y}${y===2026?' (partial year)':''}: ${nf(t)} total · ${nf(w)} for women · ${nf(m)} for men · ${nf(u)} unisex">`+
+   `<i class="s-u" style="height:${pc(u)}"></i><i class="s-w" style="height:${pc(w)}"></i><i class="s-m" style="height:${pc(m)}"></i>`+
+   `<span class="tot" style="bottom:calc(${pc(top)} + 4px)">${kf(t)}</span>`+
+   `<span class="hl u" style="bottom:calc(${pc(u)} + 4px)">${kf(u)}</span>`+
+   `<span class="hl w" style="bottom:calc(${pc(u+w)} + 4px)">${kf(w)}</span>`+
+   `<span class="hl m" style="bottom:calc(${pc(u+w+m)} + 4px)">${m}</span>`+
+   `<em>${lab}</em></div>`}).join('');
+
+/* 04 scent families — each scent profile is a circle with a soft color glow, clustered by family (Copy of Perfumes_dataset) */
+const PERF=JSON.parse($('#perfData').textContent), AIX={Female:0,Male:1,Unisex:2};
+const FAM=[['Floral',C.peony,C.plum,[.24,.32]],['Amber',C.coral,C.cinnamon,[.76,.3]],['Woody',C.sage,C.cypress,[.5,.72]],['Fresh',C.breeze,C.marine,[.19,.8]],['Gourmand',C.orchid,C.plum,[.86,.8]]];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const hexA=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), mix=(a,b,t)=>{const A=hexA(a),B=hexA(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('');};
+const bsv=$('#blobSvg'), NS='http://www.w3.org/2000/svg', still=matchMedia('(prefers-reduced-motion: reduce)').matches, TOPK=5;
+let aud='All', blobsOn=false, raf=0, tStart=performance.now(), groupTotal=1;
+const mk=(tag,at,p)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);p.appendChild(e);return e;};
+const defs=mk('defs',{},bsv);
+FAM.forEach(([,c1,c2],i)=>{ // soft glow per family: strong center fading to nothing
+  const g=mk('radialGradient',{id:'gl'+i},defs);
+  mk('stop',{offset:'0','stop-color':mix(c1,c2,.15),'stop-opacity':'.75'},g); mk('stop',{offset:'.45','stop-color':c1,'stop-opacity':'.35'},g); mk('stop',{offset:'1','stop-color':c1,'stop-opacity':'0'},g);});
+const glowLayer=mk('g',{class:'glows'},bsv), leadLayer=mk('g',{},bsv), nodeLayer=mk('g',{},bsv), labelLayer=mk('g',{},bsv);
+const NODES=new Map();
+const FL=FAM.map(([name,,c2])=>{const g=mk('g',{class:'famlabel'},labelLayer);
+  const t1=mk('text',{'text-anchor':'middle','font-size':'34','font-family':"'Pinyon Script',cursive",fill:c2},g); t1.textContent=name; g._t1=t1;
+  const t2=mk('text',{'text-anchor':'middle','font-size':'12','font-weight':'500',fill:c2,y:'18'},g);
+  return {g,t2,x:0,y:0,tx:0,ty:0,op:0};});
+function groupData(){
+  const per=FAM.map(()=>new Map()); let total=0;
+  PERF.p.forEach((p,k)=>{ if(aud!=='All'&&p[4]!==AIX[aud]) return; total++; const m=per[p[3]], c=PERF.cats[p[2]][0]; if(!m.has(c)) m.set(c,[]); m.get(c).push(k); });
+  const nodes=[], famN=[];
+  per.forEach((m,fi)=>{ const arr=[...m.entries()].sort((a,b)=>b[1].length-a[1].length); famN[fi]=arr.reduce((s,e)=>s+e[1].length,0);
+    arr.slice(0,TOPK).forEach(([c,ks],rank)=>nodes.push({key:fi+'|'+c,fi,name:c,ks,rank,sec:PERF.cats[PERF.p[ks[0]][2]][2]}));
+    const rest=arr.slice(TOPK); if(rest.length) nodes.push({key:fi+'|other',fi,name:'Other '+FAM[fi][0].toLowerCase(),ks:rest.flatMap(e=>e[1]),rank:9,cats:rest.map(e=>`${e[0]} (${e[1].length})`)});
+  });
+  return {nodes,famN,total};
+}
+function makeNode(nd){
+  const [,c1,c2]=FAM[nd.fi], other=nd.rank===9;
+  const glow=mk('g',{},glowLayer);
+  mk('circle',{r:1,fill:`url(#gl${nd.fi})`},glow);
+  (nd.sec||[]).forEach((si,k)=>mk('circle',{r:1,fill:`url(#gl${si})`,'data-off':k},glow)); // a second family shows as a second, offset glow
+  const lead=mk('g',{class:'lead'},leadLayer);
+  const ln=mk('line',{stroke:mix(c2,'#000000',.2),'stroke-width':'1','stroke-dasharray':'3 4',opacity:'.7'},lead);
+  const lt=mk('text',{'font-size':'11','font-style':'italic','font-weight':'500',fill:mix(c2,'#000000',.25)},lead);
+  const g=mk('g',{class:'sub','data-key':nd.key},nodeLayer);
+  const orb=mk('circle',{class:'orb',r:1,fill:other?mix(c1,'#ffffff',.72):mix(c1,'#ffffff',.28-nd.rank*.03),stroke:mix(c1,c2,.55),'stroke-width':'1.4','stroke-dasharray':other?'4 4':'none'},g);
+  const txt=mk('text',{'text-anchor':'middle',fill:mix(c2,'#000000',.3)},g);
+  return {key:nd.key,fi:nd.fi,glow,lead,ln,lt,g,orb,txt,x:0,y:0,r:0,tx:0,ty:0,tr:0,seed:Math.random()*9,live:false};
+}
+function setLabel(o,W,H){
+  const inside=o.tr>=30, fs=Math.max(11,Math.min(16,o.tr/3.6)), narrow=W<560;
+  o.txt.innerHTML=''; o.lt.textContent=''; o.needLead=false;
+  const pct=(o.n/groupTotal*100).toFixed(1)+'%';
+  if(inside){
+    const w=o.name.split(' '), lines=o.name.length>11&&w.length>1?[w.slice(0,Math.ceil(w.length/2)).join(' '),w.slice(Math.ceil(w.length/2)).join(' ')]:[o.name];
+    const y0=-(lines.length*fs*1.15)/2+fs*.2;
+    lines.forEach((l,i)=>mk('tspan',{x:0,y:(y0+i*fs*1.15).toFixed(1),'font-size':fs,'font-weight':'500'},o.txt).textContent=l);
+    mk('tspan',{x:0,y:(o.tr+16).toFixed(1),'font-size':Math.max(11,fs*.8),'font-weight':'500',opacity:'.85'},o.txt).textContent=`${o.n} · ${pct}`;
+    o.lead.style.display='none';
+  }else if(narrow){ mk('tspan',{x:0,y:(o.tr+13).toFixed(1),'font-size':'10','font-weight':'500',opacity:'.85'},o.txt).textContent=o.n; o.lead.style.display='none';
+  }else{ // small circles: count below; the name goes on a dashed leader, placed by placeLeaders()
+    mk('tspan',{x:0,y:(o.tr+13).toFixed(1),'font-size':'10','font-weight':'500',opacity:'.85'},o.txt).textContent=o.n;
+    o.lead.style.display='none'; o.needLead=true;
+  }
+}
+function placeLeaders(act,W,H,boxes){ // greedy label placement: try angles/lengths, keep the first spot that hits nothing
+  const hit=(b,c)=>!(b.x1<c.x0||b.x0>c.x1||b.y1<c.y0||b.y0>c.y1);
+  const circHit=(b,o)=>{const cx=Math.max(b.x0,Math.min(o.tx,b.x1)),cy=Math.max(b.y0,Math.min(o.ty,b.y1));return Math.hypot(cx-o.tx,cy-o.ty)<o.tr+3;};
+  act.forEach(o=>boxes.push({x0:o.tx-18,x1:o.tx+18,y0:o.ty+o.tr+2,y1:o.ty+o.tr+16})); // count labels
+  act.filter(o=>o.needLead).sort((a,b)=>b.n-a.n).forEach(o=>{
+    const a=FAM[o.fi][3], base=Math.atan2(o.ty-a[1]*H,o.tx-a[0]*W), tw=o.name.length*6.2+6; let pick=null;
+    for(const L of [24,40,58]){ for(const da of [0,.6,-.6,1.2,-1.2,1.9,-1.9,2.6,-2.6,Math.PI]){
+      const ang=base+da, dx=Math.cos(ang), dy=Math.sin(ang), px=o.tx+dx*(o.tr+L), py=o.ty+dy*(o.tr+L);
+      const side=dx>.35?1:dx<-.35?-1:0, x0=side>0?px+3:side<0?px-3-tw:px-tw/2, b={x0,x1:x0+tw,y0:py-(side?9:dy>0?2:13),y1:py+(side?4:dy>0?13:2)};
+      if(b.x0<2||b.x1>W-2||b.y0<2||b.y1>H-2) continue;
+      if(boxes.some(c=>hit(b,c))||act.some(q=>circHit(b,q))) continue;
+      pick={dx,dy,px,py,side,b}; break; } if(pick) break; }
+    if(!pick){o.lead.style.display='none';return;}
+    boxes.push(pick.b);
+    const {dx,dy,side}=pick, lx=pick.px-o.tx, ly=pick.py-o.ty;
+    o.ln.setAttribute('x1',(dx*(o.tr+3)).toFixed(1)); o.ln.setAttribute('y1',(dy*(o.tr+3)).toFixed(1));
+    o.ln.setAttribute('x2',lx.toFixed(1)); o.ln.setAttribute('y2',ly.toFixed(1));
+    o.lt.setAttribute('x',(lx+side*4).toFixed(1)); o.lt.setAttribute('y',(ly+(side?4:dy>0?12:-4)).toFixed(1));
+    o.lt.setAttribute('text-anchor',side>0?'start':side<0?'end':'middle'); o.lt.textContent=o.name; o.lead.style.display='';
+  });
+}
+function layoutBlobs(){
+  const W=bsv.clientWidth,H=bsv.clientHeight; if(!W||!H) return;
+  const {nodes,famN,total}=groupData(); groupTotal=total;
+  const narrow=W<560, area=(narrow?.2:.15)*W*H, keys=new Set(nodes.map(n=>n.key));
+  NODES.forEach(o=>{ if(!keys.has(o.key)){o.tr=0;o.live=false;} });
+  nodes.forEach(nd=>{ let o=NODES.get(nd.key); const a=FAM[nd.fi][3];
+    if(!o){o=makeNode(nd); NODES.set(nd.key,o);}
+    if(!o.live&&o.r<1){const ang=nd.rank*1.3+nd.fi; o.x=a[0]*W+Math.cos(ang)*20; o.y=a[1]*H+Math.sin(ang)*20;}
+    Object.assign(o,{sec:nd.sec,name:nd.name,ks:nd.ks,n:nd.ks.length,cats:nd.cats,rank:nd.rank,live:true,tr:Math.max(narrow?5:7,Math.sqrt(nd.ks.length/total*area/Math.PI))});
+    o.tx=o.x; o.ty=o.y;
+  });
+  const act=[...NODES.values()].filter(o=>o.live);
+  const eff=o=>o.tr+(o.tr<30&&!narrow?26:o.tr<30?8:16); // room for the count / leader label
+  const titleBox=fi=>{const mem=act.filter(o=>o.fi===fi); if(!mem.length) return null; const n=mem.reduce((s,o)=>s+o.n,0);
+    const cx=mem.reduce((s,o)=>s+o.tx*o.n,0)/n, top=Math.min(...mem.map(o=>o.ty-o.tr)); return {x0:cx-(narrow?52:78),x1:cx+(narrow?52:78),y0:top-(narrow?50:66),y1:top-4};};
+  for(let it=0;it<420;it++){
+    act.forEach(o=>{const a=FAM[o.fi][3];o.tx+=(a[0]*W-o.tx)*.025;o.ty+=(a[1]*H-o.ty)*.025;});
+    for(let i=0;i<act.length;i++)for(let j=i+1;j<act.length;j++){const p=act[i],q=act[j];
+      const dx=q.tx-p.tx,dy=q.ty-p.ty,d=Math.hypot(dx,dy)||.01,min=p.fi===q.fi?p.tr+q.tr+Math.max(eff(p)-p.tr,eff(q)-q.tr):eff(p)+eff(q)+(narrow?18:44);
+      if(d<min){const k=(min-d)/d,wp=q.tr/(p.tr+q.tr),wq=p.tr/(p.tr+q.tr);p.tx-=dx*k*wp;p.ty-=dy*k*wp;q.tx+=dx*k*wq;q.ty+=dy*k*wq;}}
+    if(it>60) FAM.forEach((_,fi)=>{const b=titleBox(fi); if(!b) return; // push other families out of this family's title
+      act.forEach(o=>{ if(o.fi===fi) return; const r=eff(o);
+        if(o.tx+r>b.x0&&o.tx-r<b.x1&&o.ty+r>b.y0&&o.ty-r<b.y1){
+          const mv=[[b.x0-(o.tx+r),0],[b.x1-(o.tx-r),0],[0,b.y0-(o.ty+r)],[0,b.y1-(o.ty-r)]].sort((m,n)=>Math.hypot(...m)-Math.hypot(...n))[0];
+          o.tx+=mv[0]*.5; o.ty+=mv[1]*.5; }});});
+    act.forEach(o=>{const r=eff(o);o.tx=Math.max(r+4,Math.min(W-r-4,o.tx));o.ty=Math.max(o.tr+(narrow?56:72),Math.min(H-o.tr-20,o.ty));});
+  }
+  act.forEach(o=>setLabel(o,W,H));
+  FL.forEach((f,fi)=>{const mem=act.filter(o=>o.fi===fi); f.op=mem.length?1:0; if(!mem.length) return;
+    const n=mem.reduce((s,o)=>s+o.n,0); f.tx=mem.reduce((s,o)=>s+o.tx*o.n,0)/n; f.ty=Math.min(...mem.map(o=>o.ty-o.tr))-(narrow?24:30); const hw=narrow?52:80; f.tx=Math.max(hw,Math.min(W-hw,f.tx));
+    if(!f.x&&!f.y){f.x=f.tx;f.y=f.ty;}
+    {const p=famN[fi]/total*100; f.t2.textContent=`${p<1?'<1':p.toFixed(0)}% · ${famN[fi]} perfume${famN[fi]===1?'':'s'}`;}});
+  FL.forEach(f=>f.g._t1.setAttribute('font-size',narrow?24:34));
+  if(!narrow) placeLeaders(act,W,H,FL.filter(f=>f.op).map(f=>({x0:f.tx-80,x1:f.tx+80,y0:f.ty-30,y1:f.ty+22})));
+  $$('#audToggle button').forEach(x=>x.classList.toggle('on',x.dataset.a===aud));
+  if(still){NODES.forEach(o=>{o.x=o.tx;o.y=o.ty;o.r=o.tr;});FL.forEach(f=>{f.x=f.tx;f.y=f.ty;});}
+  if(!raf) frame();
+}
+function frame(){
+  const t=(performance.now()-tStart)/1000; let moving=false;
+  NODES.forEach(o=>{
+    for(const k of ['x','y','r']){const dv=o['t'+k]-o[k]; if(Math.abs(dv)>.3){o[k]+=dv*.08;moving=true;}else o[k]=o['t'+k];}
+    const vis=o.r>.5; o.g.style.display=o.glow.style.display=vis?'':'none'; if(!vis){o.lead.style.opacity=0;return;}
+    const fx=0, fy=0, tr=`translate(${(o.x+fx).toFixed(1)},${(o.y+fy).toFixed(1)})`;
+    o.g.setAttribute('transform',tr); o.glow.setAttribute('transform',tr); o.lead.setAttribute('transform',tr);
+    o.orb.setAttribute('r',o.r.toFixed(1));
+    const gr=o.r*2.3+26, pulse=1;
+    [...o.glow.children].forEach((c,k)=>{ if(k===0){c.setAttribute('r',(gr*pulse).toFixed(1));c.setAttribute('cx',0);c.setAttribute('cy',0);}
+      else {const ang=o.seed+k*2.1; c.setAttribute('r',(gr*.62).toFixed(1)); c.setAttribute('cx',(Math.cos(ang)*o.r*.95).toFixed(1)); c.setAttribute('cy',(Math.sin(ang)*o.r*.95).toFixed(1));}});
+    const settled=o.r>o.tr*.85&&o.live; o.txt.style.opacity=settled?1:0; o.lead.style.opacity=settled?1:0;
+  });
+  FL.forEach(f=>{for(const k of ['x','y']){const dv=f['t'+k]-f[k]; if(Math.abs(dv)>.3){f[k]+=dv*.08;moving=true;}else f[k]=f['t'+k];}
+    f.g.setAttribute('transform',`translate(${f.x.toFixed(1)},${f.y.toFixed(1)})`); f.g.style.opacity=f.op;});
+  bsv.classList.toggle('moving',moving);
+  raf=moving?requestAnimationFrame(frame):0;
+}
+const blobObs=new IntersectionObserver(es=>{for(const e of es){blobsOn=e.isIntersecting; if(blobsOn) layoutBlobs();}},{threshold:.05});
+blobObs.observe($('#g-notes'));
+const blobRO=new ResizeObserver(()=>{if(blobsOn) layoutBlobs();}); blobRO.observe(bsv);
+function setAud(a){ if(a) aud=a; layoutBlobs(); }
+$('#audToggle').onclick=e=>{if(e.target.dataset.a) setAud(e.target.dataset.a);};
+hooks['g-notes']=(n,st)=>{ if(st.dataset.aud) setAud(st.dataset.aud); };
+const tip=$('#blobTip');
+bsv.addEventListener('pointermove',e=>{const g=e.target.closest('.sub'); if(!g){tip.style.display='none';return;}
+  const o=NODES.get(g.dataset.key); if(!o||!o.live){tip.style.display='none';return;}
+  const r=$('#g-notes').getBoundingClientRect();
+  const ex=o.cats?o.cats.slice(0,6).map(esc).join('<br>'):o.ks.slice(0,3).map(k=>`${esc(PERF.p[k][0])} <span style="opacity:.7">(${esc(PERF.p[k][1])})</span>`).join('<br>');
+  tip.innerHTML=`<b>${esc(o.name)}</b> · ${esc(FAM[o.fi][0])}${o.sec&&o.sec.length?', with a glow of '+o.sec.map(i=>FAM[i][0].toLowerCase()).join(' and '):''}<br>${o.n} perfumes, ${(o.n/groupTotal*100).toFixed(1)}% of ${aud==='All'?'all':aud.toLowerCase()}<br><span style="opacity:.75">${o.cats?'Includes':'For example'}:</span><br>${ex}`;
+  tip.style.display='block'; tip.style.left=Math.min(e.clientX-r.left+14,r.width-240)+'px'; tip.style.top=(e.clientY-r.top+14)+'px';});
+bsv.addEventListener('pointerleave',()=>tip.style.display='none');
+
+/* 05 bubbles (placeholder) */
+const ages=['18–24','25–34','35–44','45+'], gens=['Women','Men','Unisex'], gcol=[C.peony,C.breeze,C.orchid];
+let seed=7; const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+const B=Array.from({length:44},(_,i)=>({a:Math.floor(rnd()*4),g:Math.floor(rnd()*3),s:16+rnd()*36,name:'Perfume '+(i+1)}));
+const wrap=$('#bubWrap');
+wrap.innerHTML=B.map((b,i)=>`<div class="bub" data-i="${i}" style="--c:${gcol[b.g]}"></div>`).join('')+ages.map((a,i)=>`<div class="axis ax" data-i="${i}">${a}</div>`).join('')+gens.map((g,i)=>`<div class="axis y ay" data-i="${i}">${g}</div>`).join('');
+let bstep=0;
+function spiral(list,cx,cy,kk){list.forEach((b,j)=>{const r=kk*Math.sqrt(j),t=j*2.4;b.x=cx+r*Math.cos(t);b.y=cy+r*Math.sin(t);});}
+function layout(){const w=wrap.clientWidth,h=wrap.clientHeight,kk=Math.min(w,h)/26;
+  if(bstep===0) B.forEach((b,j)=>{b.x=w*(.1+.8*((j*37)%44)/44);b.y=h+60;}); // waiting below, rise in on step 1
+  else if(bstep===1) spiral(B,w/2,h/2,kk*1.5);
+  else if(bstep===2) ages.forEach((_,a)=>spiral(B.filter(b=>b.a===a),(a+.5)*w/4,h/2-10,kk*1.2));
+  else ages.forEach((_,a)=>gens.forEach((_,g)=>spiral(B.filter(b=>b.a===a&&b.g===g),(a+.5)*w/4+20,(g+.6)*(h-30)/3,kk*.9)));
+  const target=b=>b.a===1&&b.g===0;
+  wrap.querySelectorAll('.bub').forEach((el,i)=>{const b=B[i],big=bstep===4&&target(b),d=b.s*(big?1.7:1)*(w<500?.7:1);
+    el.style.width=el.style.height=d+'px';el.style.transform=`translate(${b.x-d/2}px,${b.y-d/2}px)`;el.style.transitionDelay=bstep===1?`${(i%12)*30}ms`:'0ms';
+    el.style.opacity=bstep===4&&!big?.25:1;el.classList.toggle('t',big);});
+  wrap.querySelectorAll('.ax').forEach(el=>{el.style.left=((+el.dataset.i+.5)*w/4)+'px';el.style.top=(h-22)+'px';el.style.opacity=bstep>=2?1:0;});
+  wrap.querySelectorAll('.ay').forEach(el=>{el.style.left='4px';el.style.top=((+el.dataset.i+.6)*(h-30)/3-8)+'px';el.style.opacity=bstep>=3?1:0;});}
+hooks['g-bub']=n=>{bstep=n;layout();};
+const bubRO=new ResizeObserver(layout); bubRO.observe(wrap);
+wrap.addEventListener('mousemove',e=>{const el=e.target.closest('.bub'),tip=$('#bubTip');if(!el){tip.style.display='none';return;}
+  const b=B[el.dataset.i],r=$('#g-bub').getBoundingClientRect();tip.textContent=`${b.name} · ${ages[b.a]} · ${gens[b.g]} (placeholder)`;
+  tip.style.display='block';tip.style.left=Math.min(e.clientX-r.left+12,r.width-230)+'px';tip.style.top=(e.clientY-r.top+12)+'px';});
+wrap.addEventListener('mouseleave',()=>$('#bubTip').style.display='none');
+
+/* 06 NYC map — pins from the "New York Fragrance Tour" Google My Maps (KML export) */
+const NYC=JSON.parse($('#nycData').textContent);
+const mapEl=$('#leafMap'); let lmap=null, storeLayer=null, heatLayer=null, tourLayer=null, mapMode='pts';
+const padBR=()=>innerWidth>860?[parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cw'))+90,30]:[20,160];
+function initMap(){
+  if(lmap) return true;
+  if(!window.L){ if(!mapEl.querySelector('.mapfail')) mapEl.innerHTML='<p class="mapfail">The map needs an internet connection to load.</p>'; return false; }
+  lmap=L.map(mapEl,{scrollWheelZoom:false,zoomControl:false,attributionControl:true}).setView([40.74,-73.985],12);
+  L.control.zoom({position:'topright'}).addTo(lmap);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'&copy; OpenStreetMap &copy; CARTO',subdomains:'abcd',maxZoom:19}).addTo(lmap);
+  storeLayer=L.layerGroup(NYC.stores.map(([n,la,lo,t])=>L.circleMarker([la,lo],{radius:7,weight:2,color:'#FFFDF9',fillColor:t?C.marine:C.coral,fillOpacity:.95})
+    .bindTooltip(`${esc(n)}<br><span>${t?'Perfume and candle shop':'Boutique or department store'}</span>`,{className:'mtip',direction:'top',offset:[0,-6]}))).addTo(lmap);
+  if(L.heatLayer) heatLayer=L.heatLayer(NYC.stores.map(x=>[x[1],x[2],1]),{radius:40,blur:32,minOpacity:.3,maxZoom:14,gradient:{.25:C.breeze,.55:C.marine,.8:C.plum,1:C.cinnamon}});
+  tourLayer=L.layerGroup([L.polyline(NYC.tour.map(x=>[x[1],x[2]]),{color:C.cinnamon,weight:3,dashArray:'2 9',lineCap:'round',opacity:.95}),
+    ...NYC.tour.map(([n,la,lo],i)=>L.marker([la,lo],{icon:L.divIcon({className:'stop',html:String(i+1),iconSize:[20,20]})}).bindTooltip(`${i+1}. ${esc(n)}`,{className:'mtip',direction:'top',offset:[0,-8]}))]);
+  setTimeout(()=>lmap.invalidateSize(),1200);
+  return true;
+}
+const ALL_B=()=>L.latLngBounds(NYC.stores.map(x=>[x[1],x[2]]));
+function setMap(v){
+  mapMode=v; $$('#mapToggle button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(!initMap()) return;
+  storeLayer.eachLayer(m=>m.setStyle({fillOpacity:v==='pts'?.95:.25,opacity:v==='pts'?1:.3}));
+  if(heatLayer){ if(v==='heat') heatLayer.addTo(lmap); else lmap.removeLayer(heatLayer); }
+  if(v==='tour') tourLayer.addTo(lmap); else lmap.removeLayer(tourLayer);
+}
+function frameMap(n){
+  if(!initMap()) return; const o={paddingTopLeft:[30,140],paddingBottomRight:padBR(),duration:1.4};
+  if(n===3) lmap.flyToBounds([[40.7185,-74.0025],[40.7275,-73.9895]],o);
+  else if(n===4) lmap.flyToBounds(L.latLngBounds(NYC.tour.map(x=>[x[1],x[2]])),o);
+  else if(n===2) lmap.flyToBounds(ALL_B(),o);
+  else if(n<=1) lmap.flyToBounds([[40.70,-74.02],[40.78,-73.955]],o);
+}
+$('#mapToggle').onclick=e=>{const v=e.target.dataset.v; if(!v) return; setMap(v); frameMap(v==='tour'?4:v==='heat'?2:1);};
+hooks['g-map']=n=>{ if(n===5) return; setMap(n===2?'heat':n===4?'tour':'pts'); frameMap(n); };
+const mapObs=new IntersectionObserver(es=>{if(es[0].isIntersecting){initMap();mapObs.disconnect();}},{rootMargin:'300px'}); mapObs.observe(mapEl);
+
+/* 07 bottles (placeholder) */
+const co=[['Company A',38],['Company B',31],['Company C',26],['Company D',19],['Company E',14],['Company F',9]];
+$('#bottles').innerHTML=co.map(([n,v],i)=>`<button class="bottle" data-i="${i}" style="height:${30+v/38*65}%"><div class="cap"></div><div class="neck"></div><div class="body" style="flex:1"><div class="liq"></div><b>${v}</b></div><span>${n}</span></button>`).join('');
+function pick(i){$$('.bottle').forEach((b,j)=>b.classList.toggle('sel',j===i));const p=$('#panel');
+  if(i<0){p.classList.remove('on');return;} p.innerHTML=`<b>${co[i][0]}</b><br>${co[i][1]} brands (placeholder)<br><span style="opacity:.7">Owns: [Brand], [Brand], [Brand]…</span>`;p.classList.add('on');}
+$('#bottles').onclick=e=>{const b=e.target.closest('.bottle');if(b) pick(+b.dataset.i);};
+hooks['g-bottles']=n=>{$$('.liq').forEach(l=>l.style.height=n>=1?'100%':'0');pick(n===2?0:-1);};
+
+/* 08 flows */
+const setFlow=v=>{$('#g-flows').classList.toggle('imports',v==='imp');$('#flowLbl').textContent=`Showing ${v==='imp'?'imports':'exports'} · line width = trade value`;$$('#flowToggle button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));};
+$('#flowToggle').onclick=e=>{if(e.target.dataset.v) setFlow(e.target.dataset.v);};
+hooks['g-flows']=n=>setFlow(n===3?'imp':'exp');
+}
+</script>
+<script src="https://public.flourish.studio/resources/embed.js"></script>
+</body>
+</html>
