@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Business of Scent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a long-read feature — calm, sensory, editorial (Reuters Graphics "The collapse of insects").
+   IDEA: the Figma "Draft 1" hero — drifting watercolor ellipses on Jasmine paper — opening a narrow reading column.
+   PICTURE: the 11 gradient ellipses from Figma, blurred and floating behind the title and the first screens of text.
+   COLOUR and TYPE: Figma design system — Jasmine ground, Charcoal ink, Pinyon Script H1, Montserrat body; one family color per section.
+   LAYOUT: narrow centered text column (640px) with wide breakout figures (1040px), source lines under each figure. */
+:root{
+  color-scheme:light;
+  --coral:#E28B63;--cinnamon:#C2563E;--peony:#D88AA2;--plum:#5C1638;--sage:#A9BFAF;--cypress:#2D5A5E;--breeze:#80AACE;--marine:#385974;
+  --orchid:#D3AFD8;--jasmine:#FBF5EC;--blush:#EBCAC0;--mist:#DCE3EA;--charcoal:#2F2D2B;--mute:#6f6a66;
+  --col:640px;--wide:1040px;--ease:cubic-bezier(.22,.7,.2,1);
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--jasmine);color:var(--charcoal);font:400 16px/1.75 Montserrat,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:400;text-wrap:balance}
+p{margin:0 0 1.4em}
+a{color:inherit}
+
+/* progress bar (Figma "Nav": 7px Jasmine bar with an Orchid fill) */
+.nav{position:fixed;top:0;left:0;right:0;height:7px;background:var(--jasmine);z-index:30}
+.nav i{display:block;height:100%;width:0;background:var(--orchid);border-radius:0 4px 4px 0}
+
+/* background ellipses from Figma, floating slowly */
+.bg{position:absolute;left:0;top:0;width:100%;height:132.459vw;overflow:hidden;pointer-events:none;z-index:0}
+.bg .e{position:absolute;border-radius:50%;filter:blur(var(--b));transform:rotate(var(--r));animation:float 12s ease-in-out infinite;will-change:transform}
+@keyframes float{
+  0%,100%{transform:translate(0,0) rotate(var(--r)) scale(1)}
+  25%{transform:translate(var(--x1),var(--y1)) rotate(var(--r)) scale(var(--s))}
+  50%{transform:translate(var(--x2),var(--y2)) rotate(var(--r2)) scale(1.03)}
+  75%{transform:translate(var(--x3),var(--y3)) rotate(var(--r)) scale(var(--s))}}
+.bg::after{content:"";position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(transparent,var(--jasmine))}
+/* paper grain over everything (Figma noise effect) */
+.paper{position:fixed;inset:0;pointer-events:none;z-index:40;mix-blend-mode:multiply;opacity:.5;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .37  0 0 0 0 .28  0 0 0 .38 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>"),
+   url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='2400' height='2400'><filter id='m'><feTurbulence type='fractalNoise' baseFrequency='.0025' numOctaves='4' seed='21' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .62  0 0 0 0 .5  0 0 0 0 .38  0 0 0 .4 -.1'/></filter><rect width='100%' height='100%' filter='url(%23m)'/></svg>");
+  background-size:240px 240px,2400px 2400px}
+
+main{position:relative;z-index:1}
+
+/* hero — Figma Frame 84: label, H1, byline, button; 50px gaps, centered */
+.hero{min-height:100vh;display:grid;place-items:center;padding:clamp(96px,22vh,240px) 20px 80px;text-align:center}
+.hero .stack{display:flex;flex-direction:column;align-items:center;gap:50px;max-width:none}
+.label,.by{font-size:14px;line-height:1}
+.hero h1{font-family:'Pinyon Script',cursive;white-space:nowrap;text-wrap:nowrap;font-size:clamp(34px,8.4vw,96px);line-height:.86;text-transform:capitalize}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:25px;background:var(--orchid);color:var(--charcoal);
+  font-size:12px;line-height:14px;text-decoration:none;box-shadow:0 4px 4px rgba(92,22,56,.25);animation:bob 1.5s ease-in-out infinite}
+.btn svg{width:14px;height:14px}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.btn:focus-visible{outline:2px solid var(--charcoal);outline-offset:3px}
+
+/* reading column + wide figures (Reuters layout) */
+.col{max-width:var(--col);margin:0 auto;padding:0 20px}
+/* intro: centered on its own screen, lines capped at 60 characters */
+.intro{min-height:100vh;display:grid;place-items:center;padding:80px 20px}
+.intro-text{max-width:var(--measure,34em);text-align:center;font-size:16px;line-height:1.8}
+.intro-text p:last-child{margin-bottom:0}
+.step.ghost{visibility:hidden;min-height:40px}
+/* short body-text paragraphs between charts, lined up with the section titles */
+.bridge{width:70vw;margin:0 auto;padding:10vh 24px 14vh}
+.bridge p{max-width:640px;margin:0;font-size:16px;line-height:1.75}
+@media (max-width:860px){.bridge{width:auto;padding:8vh 26px 10vh}}
+
+/* sections: heading in the column, then a pinned graphic with step cards floating over it */
+.sec{padding-top:120px}
+/* titles line up with the left edge of the chart content */
+.sec header{width:70vw;margin:0 auto 28px;padding:0 24px}
+.kicker{display:block;font-family:'Pinyon Script',cursive;font-size:clamp(40px,5vw,56px);line-height:1;color:var(--acc);margin-bottom:10px}
+.sec h2{font-size:16px;line-height:1.75;max-width:640px}
+/* the chart takes 70% of the screen width, centered; cards scroll over it */
+.scrolly{position:relative;width:70vw;margin:0 auto}
+.sticky{position:sticky;top:9vh;height:84vh;z-index:1}
+.fig{height:100%;display:flex;flex-direction:column;border-radius:20px;padding:22px 24px 16px;
+  background:color-mix(in srgb,var(--jasmine) 55%,transparent)}
+.fhead b{display:block;font-size:15px;font-weight:700;line-height:1.4}
+.fhead span{display:block;font-size:16px;color:var(--mute);line-height:1.5}
+.plot{position:relative;flex:1;margin:14px 0 10px;min-height:0}
+.fig figcaption{font-size:12px;line-height:1.5;color:var(--mute)}
+.fig figcaption b{font-weight:600;color:var(--charcoal)}
+.ph{position:absolute;inset:0;border-radius:14px;background:color-mix(in srgb,var(--pri) 14%,var(--jasmine));
+  display:grid;place-items:center;text-align:center;padding:24px}
+.ph b{display:block;font-size:16px;font-weight:600}.ph span{font-size:13px;color:var(--mute)}
+.steps{position:relative;z-index:2;margin-top:-84vh;padding:55vh 0 45vh;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.step{pointer-events:none;width:min(380px,calc(100% - 24px));margin:0 0 80vh;padding:22px 24px;border-radius:16px;line-height:1.65;
+  background:color-mix(in srgb,var(--jasmine) 93%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 14px 40px -16px rgba(47,45,43,.35);opacity:.4;font-size:16px;transform:translateY(14px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.step:last-child{margin-bottom:0}
+.step.on{opacity:1;transform:none}
+.step b{font-weight:600;color:var(--acc)}
+/* step text that would give away the projection waits until the reader has guessed */
+.gate .after{display:none}
+body.shown-world .gate[data-g=world] .after,body.shown-countries .gate[data-g=countries] .after{display:inline}
+body.shown-world .gate[data-g=world] .before,body.shown-countries .gate[data-g=countries] .before{display:none}
+.gate .before{color:var(--mute);font-style:italic}
+
+/* draw-your-guess charts */
+.draw{position:absolute;inset:0;display:flex;flex-direction:column}
+.draw svg{flex:1;width:100%;min-height:0;touch-action:pan-y;overflow:visible}
+.draw svg.drawing{touch-action:none}
+.ctrl{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:10px;font-size:16px;font-weight:500;min-height:48px}
+.btn2{border:0;border-radius:999px;padding:9px 16px;font:600 13px Montserrat,sans-serif;background:var(--charcoal);color:var(--jasmine);cursor:pointer;min-height:38px}
+.btn2:disabled{background:#d8d1c9;color:#8a847f;cursor:not-allowed}
+.btn2.ghost{background:transparent;color:var(--charcoal);box-shadow:inset 0 0 0 1.5px var(--charcoal)}
+.btn2:focus-visible{outline:2px solid var(--charcoal);outline-offset:3px}
+svg.armed{cursor:crosshair}
+.ckeys{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.ckeys button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:6px 12px;min-height:32px;font:500 13px Montserrat,sans-serif;color:var(--charcoal);
+  background:color-mix(in srgb,var(--k) 10%,transparent);cursor:pointer;transition:background .3s,color .3s}
+.ckeys button i{width:10px;height:10px;border-radius:50%;background:var(--k)}
+.ckeys button.on{background:var(--k);color:#fff}.ckeys button.on i{background:#fff}
+.ckeys button.ok::after{content:"✓";font-weight:700}
+.ckeys button:disabled{cursor:default}
+.ckeys button:focus-visible{outline:2px solid var(--charcoal);outline-offset:2px}
+.ckeys span{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;min-height:32px;font:500 13px Montserrat,sans-serif;color:var(--charcoal);
+  background:color-mix(in srgb,var(--k) 10%,transparent);transition:background .3s,color .3s}
+.ckeys span i{width:10px;height:10px;border-radius:50%;background:var(--k)}
+.ckeys span.on{background:var(--k);color:#fff}.ckeys span.on i{background:#fff}
+.ckeys span.ok::after{content:"✓";font-weight:700}
+/* country cards: the instruction swaps for the result once that line is drawn */
+.cstep .after{display:none}.cstep.shown .after{display:inline}.cstep.shown .before{display:none}
+.cstep .yv,.cstep.shown .yv{display:block;margin-top:8px;font-size:14px;color:var(--mute)}
+#relSvg,#skSvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+/* sankey: each flow sweeps left to right; an accord's bar and label appear only when its flow arrives */
+#skSvg .lk{clip-path:inset(0 100% 0 0);transition:fill-opacity .5s}
+#skSvg .rn{opacity:0}
+#skSvg .nd,#skSvg .tl{transition:opacity .5s}
+#accSvg,#accSvg *{overflow:visible}#accSvg{position:absolute;inset:0;width:100%;height:100%}
+#accSvg .glow{transition:opacity .6s}
+#accSvg .lab{transition:opacity .4s;pointer-events:none}
+#accSvg .cir circle{cursor:pointer}
+.ctip{position:absolute;z-index:3;pointer-events:none;min-width:150px;padding:9px 13px;border-radius:12px;background:#FBF5EC;
+  box-shadow:0 10px 30px -10px rgba(47,45,43,.4);font-size:13px;line-height:1.45}
+.ctip b{display:block;font-size:15px;font-weight:700}.ctip span{display:block;color:var(--mute)}.ctip .num{color:var(--charcoal);font-weight:600}
+#mapSvg{position:absolute;inset:0;width:100%;height:100%}
+#mapSvg .ct{transition:fill .7s,opacity .7s;stroke:#FBF5EC;stroke-width:.6}
+#mapSvg .ct.has{stroke:#fff;stroke-width:.8}
+.legend .ramp{width:140px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--a),var(--b))}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:11px;height:11px;border-radius:50%;background:var(--k)}
+
+.oriental{--pri:var(--coral);--acc:var(--cinnamon)}.floral{--pri:var(--peony);--acc:var(--plum)}
+.woody{--pri:var(--sage);--acc:var(--cypress)}.fresh{--pri:var(--breeze);--acc:var(--marine)}
+
+/* scroll reveals */
+.rv{opacity:0;transform:translateY(24px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.rv.in{opacity:1;transform:none}
+
+footer{margin-top:140px;padding:56px 20px 80px;border-top:1px solid rgba(47,45,43,.12)}
+footer .col{font-size:16px;line-height:1.7;color:var(--mute)}
+footer h3{font-size:13px;font-weight:700;color:var(--charcoal);margin:0 0 6px}
+footer .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:28px}
+
+@media (max-width:860px){
+  .scrolly{width:auto;margin:0 12px}.sec header{width:auto;padding:0 26px}
+  .step{opacity:.95}
+  .sticky{top:6vh;height:88vh}.steps{margin-top:-88vh}
+}
+@media (max-width:600px){.sec{padding-top:88px}.fig{padding:16px 14px 12px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="nav" aria-hidden="true"><i id="prog"></i></div>
+<div class="paper" aria-hidden="true"></div>
+<div class="bg" aria-hidden="true">
+    <i class="e" title="Ellipse 1" style="left:21.164vw;top:45.023vw;width:25.469vw;height:67.266vw;--r:-46deg;--b:8.789vw;background:radial-gradient(closest-side,#5c1638 0%, #e28b63 100%);--x1:4.526vw;--y1:6.174vw;--x2:-7.016vw;--y2:-1.767vw;--x3:3.572vw;--y3:-4.675vw;--r2:-37.4deg;--s:1.140;animation-delay:-6.70s"></i>
+    <i class="e" title="Ellipse 2" style="left:8.906vw;top:28.828vw;width:13.359vw;height:20.469vw;--r:0deg;--b:3.516vw;background:radial-gradient(closest-side,#385974 0%, #80aace 100%);--x1:-2.012vw;--y1:2.967vw;--x2:-1.140vw;--y2:-3.971vw;--x3:2.488vw;--y3:0.542vw;--r2:-10.0deg;--s:1.125;animation-delay:-4.48s"></i>
+    <i class="e" title="Ellipse 8" style="left:78.753vw;top:27.424vw;width:20.938vw;height:13.438vw;--r:100deg;--b:3.516vw;background:radial-gradient(closest-side,#d3afd8 0%, #5c1638 100%);--x1:-6.744vw;--y1:-1.372vw;--x2:4.618vw;--y2:-3.887vw;--x3:0.265vw;--y3:4.862vw;--r2:106.3deg;--s:1.095;animation-delay:-5.44s"></i>
+    <i class="e" title="Ellipse 7" style="left:0.859vw;top:89.375vw;width:13.359vw;height:20.469vw;--r:0deg;--b:3.516vw;background:radial-gradient(closest-side,#5c1638 0%, #d88aa2 60%);--x1:5.855vw;--y1:-0.847vw;--x2:-2.489vw;--y2:5.072vw;--x3:-1.685vw;--y3:-3.672vw;--r2:7.6deg;--s:1.134;animation-delay:-7.51s"></i>
+    <i class="e" title="Ellipse 3" style="left:14.378vw;top:30.585vw;width:17.500vw;height:48.281vw;--r:18deg;--b:3.516vw;background:radial-gradient(closest-side,#a9bfaf 38%, #d3afd8 100%);--x1:2.762vw;--y1:-4.606vw;--x2:1.963vw;--y2:5.896vw;--x3:-3.797vw;--y3:-0.601vw;--r2:8.7deg;--s:1.095;animation-delay:-1.99s"></i>
+    <i class="e" title="Ellipse 9" style="left:63.658vw;top:37.528vw;width:25.391vw;height:35.234vw;--r:108deg;--b:3.516vw;background:radial-gradient(closest-side,#80aace 38%, #a9bfaf 100%);--x1:3.161vw;--y1:5.291vw;--x2:-5.630vw;--y2:-2.049vw;--x3:3.193vw;--y3:-3.528vw;--r2:120.8deg;--s:1.112;animation-delay:-3.95s"></i>
+    <i class="e" title="Ellipse 4" style="left:66.520vw;top:53.110vw;width:24.297vw;height:69.297vw;--r:-140deg;--b:8.789vw;background:radial-gradient(closest-side,#2d5a5e 0%, #d88aa2 100%);--x1:4.810vw;--y1:-0.117vw;--x2:-2.477vw;--y2:3.684vw;--x3:-0.970vw;--y3:-3.172vw;--r2:-151.6deg;--s:1.086;animation-delay:-6.48s"></i>
+    <i class="e" title="Ellipse 10" style="left:25.187vw;top:15.747vw;width:18.594vw;height:39.531vw;--r:120deg;--b:8.789vw;background:radial-gradient(closest-side,#a9bfaf 0%, #385974 100%);--x1:2.300vw;--y1:-4.178vw;--x2:1.889vw;--y2:5.194vw;--x3:-3.406vw;--y3:-0.409vw;--r2:126.4deg;--s:1.121;animation-delay:-11.66s"></i>
+    <i class="e" title="Ellipse 5" style="left:35.347vw;top:106.742vw;width:19.766vw;height:15.000vw;--r:-110deg;--b:3.516vw;background:radial-gradient(closest-side,#2d5a5e 0%, #a9bfaf 100%);--x1:-6.404vw;--y1:1.961vw;--x2:1.951vw;--y2:-6.409vw;--x3:2.581vw;--y3:3.739vw;--r2:-123.0deg;--s:1.104;animation-delay:-9.85s"></i>
+    <i class="e" title="Ellipse 6" style="left:39.311vw;top:66.886vw;width:26.484vw;height:32.734vw;--r:-102deg;--b:3.516vw;background:radial-gradient(closest-side,#80aace 38%, #e28b63 100%);--x1:8.263vw;--y1:-3.271vw;--x2:-1.966vw;--y2:8.886vw;--x3:-3.858vw;--y3:-4.625vw;--r2:-90.5deg;--s:1.113;animation-delay:-2.15s"></i>
+    <i class="e" title="Ellipse 11" style="left:65.652vw;top:90.584vw;width:25.234vw;height:35.625vw;--r:109deg;--b:3.516vw;background:radial-gradient(closest-side,#80aace 38%, #e28b63 100%);--x1:-7.690vw;--y1:2.699vw;--x2:2.086vw;--y2:-7.982vw;--x3:3.344vw;--y3:4.396vw;--r2:117.5deg;--s:1.094;animation-delay:-11.94s"></i>
+</div>
+
+<main>
+<header class="hero" id="top">
+  <div class="stack">
+    <div class="label">Information design Final Project</div>
+    <h1>The Business of Scent</h1>
+    <div class="by">By: Lindsay Liu</div>
+    <a class="btn" href="#intro">Scroll to begin <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></a>
+  </div>
+</header>
+
+<article>
+  <section class="intro" id="intro">
+    <div class="intro-text">
+      <p class="rv">Every year, the global fragrance industry generates tens of billions of dollars as thousands of new perfumes hit the shelves. While our sense of smell, the olfactory system, traditionally evolved to help us evaluate food, its influence goes far deeper. Scent has a unique power to trigger vivid emotions and memories, directly enriching our quality of life and fueling our innate attraction to fragrance.</p>
+      <p class="rv">This story explores the business behind the bottle: the scale of the global market and where it’s growing, who new scents are created for, what they smell like, and the handful of companies that own the brands.</p>
+    </div>
+  </section>
+
+  <section class="sec oriental" id="s1">
+    <header><span class="kicker rv">Revenue</span><h2 class="rv">The world spent $56.65 billion on fragrance in 2026, up 22% from $46.62B in 2018.</h2></header>
+    <div class="scrolly">
+      <div class="sticky"><figure class="fig" style="margin:0">
+        <div class="fhead"><b>Worldwide fragrance revenue</b><span>In billions (USD), 2018–2031.</span></div>
+        <div class="plot"><div class="draw"><svg id="worldSvg" aria-label="Line chart of worldwide fragrance revenue, 2018 to 2026, with space to draw a guess through 2031"></svg>
+          <div class="ctrl"><span id="worldMsg" aria-live="polite"></span><span><button class="btn2" id="worldGo" disabled>Show me the projection</button></span></div></div></div>
+        <figcaption><b>Source:</b> Statista Market Insights</figcaption>
+      </figure></div>
+      <div class="steps">
+      <div class="step" data-step="2">Even the pandemic only dented it: sales fell 6.5% in 2020, to $43.57B, then grew 30% over the next six years.</div>
+      <div class="step" data-step="3">Where does global fragrance revenue go by 2031? <b>Drag across the shaded area</b> to draw your guess, then press “Show me the projection.”</div>
+      <div class="step" data-step="4"><span class="gate" data-g="world"><span class="before">Draw your guess on the chart first, then press “Show me the projection.”</span><span class="after">Statista projects <b>$69.85 billion by 2031</b>, about 4.3% growth a year. Next: which countries drive it?</span></span></div>
+      </div>
+    </div>
+  </section>
+  <section class="bridge"><p class="rv">Fragrance is no longer reserved for special occasions or old-money luxury. Driven by younger buyers, social media discovery, and an “affordable indulgence” culture, scent has become an everyday wellness ritual, pushing global revenue to $56.65 billion in 2026. Rather than spraying a single signature scent, consumers treat fragrance as a functional tool for expressing mood.</p></section>
+  <section class="sec oriental" id="s2">
+    <header><span class="kicker rv">Countries</span><h2 class="rv">Now guess for the biggest markets.</h2></header>
+    <div class="scrolly">
+      <div class="sticky"><figure class="fig" style="margin:0">
+        <div class="fhead"><b>Fragrance revenue by country</b><span>In billions (USD), 2018–2031.</span></div>
+        <div class="plot"><div class="draw"><div class="ckeys" id="ckeys" aria-hidden="true"></div><svg id="ctySvg" aria-label="Line chart of fragrance revenue for the United States, Brazil, France and China, 2018 to 2026, with space to draw guesses through 2031"></svg>
+          <div class="ctrl"><span id="ctyMsg" aria-live="polite"></span></div></div></div>
+        <figcaption><b>Source:</b> Statista Market Insights</figcaption>
+      </figure></div>
+      <div class="steps">
+      <div class="step" data-step="1">From 2018 to 2025 the US held steady at about <b>$11 billion</b>, while Brazil nearly doubled, from $2.0B to $4.0B.</div>
+      <div class="step cstep" data-step="2" data-c="0"><span class="before"><b>Draw the United States</b> from 2026 to 2031 in the shaded area.</span><span class="after">The US barely moves: projected <b>$11.85B by 2031</b>, up just 3% from 2026.</span><span class="yv after"></span></div>
+      <div class="step cstep" data-step="3" data-c="1"><span class="before">Now <b>draw Brazil</b>. Will its climb keep going?</span><span class="after">Brazil keeps climbing, to <b>$6.79B by 2031</b>. That is up 49%, the fastest growth of the four.</span><span class="yv after"></span></div>
+      <div class="step cstep" data-step="4" data-c="2"><span class="before">Next, <b>draw France</b>, home of many of the biggest perfume houses.</span><span class="after">France inches up to <b>$2.46B</b>, about 3% a year.</span><span class="yv after"></span></div>
+      <div class="step cstep" data-step="5" data-c="3"><span class="before">Last one: <b>draw China</b>.</span><span class="after">China stays flat, near <b>$2.02B</b>. Of these four markets, the growth story is Brazil.</span><span class="yv after"></span></div>
+      </div>
+    </div>
+  </section>
+  <section class="bridge"><p class="rv">To feed a generation that wants a different scent for every mood, the industry ramped up production at a breakneck pace.</p></section>
+  <section class="sec floral" id="s3">
+    <header><span class="kicker rv">New perfumes</span></header>
+    <div class="scrolly">
+      <div class="sticky"><figure class="fig" style="margin:0">
+        <div class="fhead"><b>New perfume releases per year</b><span>*2026 is a partial year.</span></div>
+        <div class="plot"><svg id="relSvg" aria-label="Polar area chart of new perfume releases per year, 2010 to 2026: total releases, then releases for women, for men and unisex"></svg></div>
+        <figcaption><b>Source:</b> Parfumo</figcaption>
+      </figure></div>
+      <div class="steps">
+      <div class="step" data-step="1"><b>13,223</b> new perfumes came out in 2025, more than five times the 2,447 released in 2010.</div>
+      <div class="step" data-step="2">Releases <b>for women</b> roughly doubled, from 1,179 to 2,322. Until 2014 this was the biggest category.</div>
+      <div class="step" data-step="3">Releases <b>for men</b> stayed the smallest category, at 464 in 2010 and 960 in 2025.</div>
+      <div class="step" data-step="4"><b>Unisex</b> launches rose twelvefold, from 803 in 2010 to 9,825 in 2025. They are now about three in four new perfumes.</div>
+      <div class="step" data-step="5">Side by side, unisex dwarfs the rest: <b>9,825 unisex</b> launches in 2025, against 2,322 for women and 960 for men.</div>
+      <div class="step" data-step="6">It wasn’t always this way. In 2014, perfumes <b>for women</b> (1,941) still outnumbered unisex (1,803). <b>Unisex</b> launches overtook women’s in 2015.</div>
+      <div class="step ghost" data-step="7" aria-hidden="true"></div>
+      </div>
+    </div>
+  </section>
+  <section class="bridge"><p class="rv">Today’s shoppers, especially younger buyers curating personal “fragrance wardrobes”, want something that feels intimate, specific, and undiscovered. According to McKinsey &amp; Company’s global beauty research, niche fragrances have become one of the fastest-growing engines in the industry. Instead of star power, these brands win through positioning and storytelling, spotlighting ingredients, artisanal craftsmanship, minimalist apothecary labels, and gender-free blends that invite wearers to project their own identity onto the bottle.</p></section>
+  <section class="sec woody" id="s4">
+    <header><span class="kicker rv">Perfume notes</span></header>
+    <div class="scrolly">
+      <div class="sticky"><figure class="fig" style="margin:0">
+        <div class="fhead"><b>From scent family to main accord to top note</b><span>24,053 perfumes. The middle column is each perfume’s main accord, its overall scent. The right column is its leading top note.</span></div>
+        <div class="plot"><svg id="skSvg" aria-label="Sankey diagram linking five scent families (fresh, floral, gourmand, oriental, woody) to the main accords of 24,053 perfumes"></svg></div>
+        <figcaption><b>Source:</b> Fragrantica</figcaption>
+      </figure></div>
+      <div class="steps">
+      <div class="step" data-step="1">Across <b>24,053 perfumes</b> on Fragrantica, the most common main accord is citrus (3,320), followed closely by woody (3,152).</div>
+      <div class="step" data-step="2"><b style="color:#385974">Fresh</b> is the biggest family, at 28%: citrus, green and sea notes, plus a share of fruity and aromatic.</div>
+      <div class="step" data-step="3"><b style="color:#5C1638">Floral</b> is close behind, at 26%, led by white florals (1,937) and plain floral (1,682).</div>
+      <div class="step" data-step="4"><b style="color:#C2563E">Oriental</b> scents (19%) are mostly warm spicy and amber. They share vanilla, powdery and leather with other families.</div>
+      <div class="step" data-step="5"><b style="color:#2D5A5E">Woody</b> (18%) is mostly one accord: woody itself, the second most common in the data.</div>
+      <div class="step" data-step="6"><b style="color:#7E4F86">Gourmand</b> is the smallest family, at 9%: sweet, vanilla and other edible notes like almond and caramel.</div>
+      <div class="step" data-step="7">On the right are the <b>top notes</b>, the first thing you smell. Bergamot leads in 4,449 perfumes, followed by lemon (1,961) and mandarin (1,884). Only 23% open with none of the 16 most common notes.</div>
+      </div>
+    </div>
+  </section>
+  <section class="sec floral" id="s4g">
+    <header><span class="kicker rv">By gender</span></header>
+    <div class="scrolly">
+      <div class="sticky"><figure class="fig" style="margin:0">
+        <div class="fhead">
+          <div class="legend"><span style="--k:#80AACE"><i></i>Fresh</span><span style="--k:#D88AA2"><i></i>Floral</span><span style="--k:#D3AFD8"><i></i>Gourmand</span><span style="--k:#E28B63"><i></i>Oriental</span><span style="--k:#A9BFAF"><i></i>Woody</span></div></div>
+        <div class="plot"><svg id="accSvg" aria-label="Circle cluster chart of 59 main accords, resizing to show all perfumes, then perfumes for women, for men and unisex"></svg></div>
+        <figcaption><b>Source:</b> Fragrantica</figcaption>
+      </figure></div>
+      <div class="steps">
+      <div class="step" data-step="1">Every circle is one main accord, sized by how many of the <b>24,053 perfumes</b> lead with it. Citrus and woody are the biggest.</div>
+      <div class="step" data-step="2"><b>For women</b> (11,373 perfumes), florals take over. Fruity (15%), white floral (13%) and floral (12%) lead, and the floral family makes up 42%.</div>
+      <div class="step" data-step="3"><b>For men</b> (4,987 perfumes), it flips to aromatic (21%), woody (20%) and citrus (18%). Florals almost vanish, at 4%.</div>
+      <div class="step" data-step="4"><b>Unisex</b> (7,693 perfumes) is the most balanced. Woody (17%) and citrus (15%) lead, followed by amber and warm spicy.</div>
+      </div>
+    </div>
+  </section>
+  <section class="sec fresh" id="s4m">
+    <header><span class="kicker rv">Around the world</span><h2 class="rv">Where perfume brands are based, and which scent families they lean toward.</h2></header>
+    <div class="scrolly">
+      <div class="sticky"><figure class="fig" style="margin:0">
+        <div class="fhead"><b id="mapTitle">Fresh: share of each country’s perfumes</b><span id="mapSub"></span>
+          <div class="legend" id="mapKey"></div></div>
+        <div class="plot"><svg id="mapSvg" aria-label="World map of perfume brand countries, colored by scent family"></svg></div>
+        <figcaption><b>Source:</b> Fragrantica</figcaption>
+      </figure></div>
+      <div class="steps">
+      <div class="step" data-step="1">Brands in France make the most <b style="color:#385974">fresh</b> perfumes (1,909), followed by the US (1,304) and Italy (917).</div>
+      <div class="step" data-step="2">France leads <b style="color:#5C1638">floral</b> too, with 2,041, its biggest family. The US (1,287) and Italy (778) follow.</div>
+      <div class="step" data-step="3"><b style="color:#7E4F86">Gourmand</b> is small everywhere. France has 624 and the US 446, and Brazil (155) and the UAE (153) make the top five.</div>
+      <div class="step" data-step="4">In <b style="color:#C2563E">oriental</b>, Italy (710) edges past the US (661), and the UAE (301) ranks fifth.</div>
+      <div class="step" data-step="5"><b style="color:#2D5A5E">Woody</b> follows the same order: France (1,315), the US (775) and Italy (651), then the UK and the UAE.</div>
+      <div class="step" data-step="6">Put together, here is each country’s <b>most popular family</b>. Fresh leads in 18 countries, including the US, Italy and Brazil. Floral leads in 12, among them France and the UK. Oriental leads in 11, mostly in the Gulf, and woody in 9, such as Argentina.</div>
+      </div>
+    </div>
+  </section>
+</article>
+</main>
+
+
+<script>
+{
+const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
+const C={coral:'#E28B63',cinnamon:'#C2563E',charcoal:'#2F2D2B',mute:'#6f6a66'};
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* intro: shrink the measure until no line exceeds 60 characters */
+{ const box=$('.intro-text');
+  const fit=()=>{ box.style.setProperty('--measure','34em'); let em=34;
+    const longest=()=>{let m=0; for(const p of box.querySelectorAll('p')){const r=document.createRange(), t=p.firstChild; if(!t) continue; let line=-1,count=0;
+        for(let i=0;i<t.length;i++){r.setStart(t,i);r.setEnd(t,i+1);const top=Math.round(r.getBoundingClientRect().top); if(top!==line){m=Math.max(m,count);line=top;count=0;} count++;} m=Math.max(m,count);} return m;};
+    while(em>18&&longest()>61){em-=.5; box.style.setProperty('--measure',em+'em');} };
+  document.fonts?.ready.then(fit); fit(); let to; addEventListener('resize',()=>{clearTimeout(to);to=setTimeout(fit,150);}); }
+/* progress bar + reveals */
+const prog=$('#prog');
+addEventListener('scroll',()=>{const h=document.documentElement;prog.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';},{passive:true});
+const rio=new IntersectionObserver(es=>{for(const e of es) if(e.isIntersecting){e.target.classList.add('in');rio.unobserve(e.target);}},{rootMargin:'0px 0px -10% 0px'});
+$$('.rv').forEach(el=>rio.observe(el));
+
+/* step engine: the card crossing mid-screen sets its section's step */
+const hooks={};
+const sio=new IntersectionObserver(es=>{for(const e of es){ if(!e.isIntersecting) continue;
+  const st=e.target, sec=st.closest('.sec'); sec.querySelectorAll('.step').forEach(x=>x.classList.toggle('on',x===st));
+  hooks[sec.id]?.(+st.dataset.step);}},{rootMargin:'-50% 0px -50% 0px'});
+$$('.step').forEach(x=>sio.observe(x));
+
+/* ---------- draw-your-guess line chart ---------- */
+// data from the "Projected Revenue" tab (Statista Market Insights, billion USD); 2026 is the last actual year
+function DrawChart(svg,{actual,proj,ymax,ticks,color,dark,big=true}){
+  const A0=2018, A1=2026, P1=2031, n=P1-A0;
+  const st={step:0,guess:Array(proj.length).fill(null),revealed:false,act:'off',prj:'off',onChange:()=>{}};
+  let sc=null, drawing=false;
+  const fmt=v=>'$'+v.toFixed(big?2:1)+'B', fmtG=v=>'$'+v.toFixed(1)+'B';
+  function render(){
+    const W=svg.clientWidth,H=svg.clientHeight; if(!W||!H) return;
+    const m={l:big?50:36,r:big?16:10,t:big?14:10,b:22}, x=y=>m.l+(y-A0)/n*(W-m.l-m.r), y=v=>m.t+(1-v/ymax)*(H-m.t-m.b);
+    sc={x,y,m,W,H};
+    const line=p=>p.map(([a,b],i)=>(i?'L':'M')+x(a).toFixed(1)+' '+y(b).toFixed(1)).join(' ');
+    const fs=big?12:10; let s='';
+    for(const v of ticks) s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'rgba(47,45,43,.1)':C.charcoal}" ${v?'stroke-dasharray="3 5"':''}/><text x="${m.l-8}" y="${y(v)+4}" font-size="${fs-1}" fill="${C.mute}" text-anchor="end">${v?'$'+v+'B':'0'}</text>`;
+    for(let yr=A0;yr<=P1;yr++){ const keep=big?(yr%2===0||yr===P1):(yr===A0||yr===2022||yr===A1||yr===P1); if(!keep) continue;
+      s+=`<text x="${x(yr)}" y="${H-5}" font-size="${fs-1}" fill="${C.mute}" text-anchor="middle">${yr}</text>`; }
+    if(st.step>=(big?3:2)||st.revealed){
+      s+=`<rect x="${x(A1)}" y="${m.t}" width="${x(P1)-x(A1)}" height="${H-m.t-m.b}" fill="${color}" opacity=".1" rx="6"/>`;
+      if(st.guess[0]===null&&!st.revealed) s+=`<text x="${(x(A1)+x(P1))/2}" y="${(m.t+H-m.b)/2}" font-size="${fs+1}" font-weight="600" fill="${dark}" text-anchor="middle">Drag to draw</text>`;
+    }
+    const ap=actual.map((v,i)=>[A0+i,v]), last=actual[actual.length-1];
+    s+=`<path data-a="act" d="${line(ap)}" fill="none" stroke="${dark}" stroke-width="${big?3.5:2.5}" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/>`;
+    if(st.act==='done') s+=`<circle cx="${x(A1)}" cy="${y(last)}" r="${big?5.5:4}" fill="#FBF5EC" stroke="${dark}" stroke-width="2.5"/><text x="${x(A1)-8}" y="${y(last)-10}" font-size="${fs}" font-weight="700" fill="${C.charcoal}" text-anchor="end">${big?'2026: ':''}${fmt(last)}</text>`;
+    if(big&&st.step===2&&!st.revealed) s+=`<circle cx="${x(2020)}" cy="${y(actual[2])}" r="11" fill="${color}" opacity=".3"/><circle cx="${x(2020)}" cy="${y(actual[2])}" r="4.5" fill="${dark}"/><text x="${x(2020)}" y="${y(actual[2])+30}" font-size="12" font-weight="600" fill="${dark}" text-anchor="middle">2020: ${fmt(actual[2])} (−6.5%)</text>`;
+    const gp=[[A1,last]]; for(let i=0;i<proj.length&&st.guess[i]!==null;i++) gp.push([A1+1+i,st.guess[i]]);
+    if(gp.length>1){const [ly,lv]=gp[gp.length-1];
+      s+=`<path d="${line(gp)}" fill="none" stroke="${color}" stroke-width="${big?3.5:2.5}" stroke-linejoin="round" stroke-linecap="round"/>`+gp.slice(1).map(([a,b])=>`<circle cx="${x(a)}" cy="${y(b)}" r="${big?4:3}" fill="${color}"/>`).join('');
+      s+=`<text x="${x(ly)-6}" y="${y(lv)+(lv>proj[proj.length-1]?-10:18)}" font-size="${fs}" font-weight="600" fill="${color}" text-anchor="end">You: ${fmtG(lv)}</text>`;}
+    if(st.revealed){const pp=line([[A1,last],...proj.map((v,i)=>[A1+1+i,v])]), pv=proj[proj.length-1];
+      s+= st.prj==='done' ? `<path d="${pp}" fill="none" stroke="${dark}" stroke-width="${big?3:2.2}" stroke-dasharray="7 6" stroke-linecap="round"/><circle cx="${x(P1)}" cy="${y(pv)}" r="${big?5.5:4}" fill="${dark}"/><text x="${x(P1)-6}" y="${y(pv)+(st.guess.at(-1)!==null&&st.guess.at(-1)>pv?22:-10)}" font-size="${fs}" font-weight="700" fill="${dark}" text-anchor="end">${big?'Projected: ':''}${fmt(pv)}</text>`
+        : `<path data-a="prj" d="${pp}" fill="none" stroke="${dark}" stroke-width="${big?3:2.2}" pathLength="1"/>`;}
+    svg.innerHTML=s; svg.classList.toggle('armed',armed());
+    for(const p of svg.querySelectorAll('path[data-a]')){const k=p.dataset.a; p.style.strokeDasharray='1'; p.style.strokeDashoffset=st[k]==='done'?'0':'1';
+      if(st[k]==='pending'){ st[k]='running'; if(still){st[k]='done';requestAnimationFrame(render);continue;}
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{p.style.transition='stroke-dashoffset 1.5s cubic-bezier(.22,.7,.2,1)';p.style.strokeDashoffset='0';}));
+        setTimeout(()=>{st[k]='done';render();},1550);}
+      else if(st[k]==='running') p.style.strokeDashoffset='0';}
+  }
+  const armed=()=>st.step>=(big?3:2)&&!st.revealed;
+  function setGuess(e){
+    const r=svg.getBoundingClientRect(),{m,W,H}=sc, yr=Math.round(A0+(e.clientX-r.left-m.l)/(W-m.l-m.r)*n); if(yr<=A1||yr>P1) return;
+    st.guess[yr-A1-1]=Math.max(0,Math.min(ymax,(1-(e.clientY-r.top-m.t)/(H-m.t-m.b))*ymax));
+    for(let i=1;i<st.guess.length;i++) if(st.guess[i]!==null) for(let j=0;j<i;j++) if(st.guess[j]===null){const pv=j?st.guess[j-1]:actual.at(-1); st.guess[j]=pv+(st.guess[i]-pv)/(i-j+1);}
+    render(); st.onChange();
+  }
+  svg.addEventListener('pointerdown',e=>{if(!armed()) return; drawing=true; svg.classList.add('drawing'); svg.setPointerCapture(e.pointerId); setGuess(e);});
+  svg.addEventListener('pointermove',e=>{if(drawing) setGuess(e);});
+  const stop=()=>{drawing=false;svg.classList.remove('drawing');}; svg.addEventListener('pointerup',stop); svg.addEventListener('pointercancel',stop);
+  new ResizeObserver(render).observe(svg);
+  return {st,render,
+    setStep(k){st.step=k; if(k>=1&&st.act==='off') st.act='pending'; render(); st.onChange();},
+    done:()=>!st.guess.includes(null),
+    reveal(){st.revealed=true;st.prj='pending';render();},
+    reset(){st.revealed=false;st.prj='off';st.guess.fill(null);render();st.onChange();},
+    err:()=>{const g=st.guess.at(-1),p=proj.at(-1);return g===null?null:(g-p)/p*100;}};
+}
+const label=e=>{const a=Math.abs(e);return a<=5?'Spot on!':a<=15?'Close!':'Not quite.';};
+const verdict=e=>`${label(e)} ${Math.abs(e).toFixed(0)}% ${e>0?'too high':'too low'}`;
+
+/* 01 worldwide */
+{ const ch=DrawChart($('#worldSvg'),{actual:[46.62,46.59,43.57,45.51,48.03,51.34,53.18,54.76,56.65],proj:[59.07,61.63,64.29,67.03,69.85],ymax:80,ticks:[0,20,40,60,80],color:C.coral,dark:C.cinnamon});
+  const msg=$('#worldMsg'), go=$('#worldGo');
+  const sync=()=>{ const st=ch.st;
+    go.disabled=!ch.done(); go.hidden=st.revealed;
+    msg.textContent= st.revealed ? `${verdict(ch.err())} for 2031. The projection is $69.85B.`
+      : st.step<3 ? 'Scroll on to make your guess.' : ch.done() ? ''
+      : st.guess[0]===null ? 'Drag across the shaded area to draw 2027–2031.' : `Keep going: ${st.guess.filter(v=>v===null).length} more year(s).`;};
+  ch.st.onChange=sync;
+  go.onclick=()=>{ch.reveal();document.body.classList.add('shown-world');sync();};
+  hooks.s1=k=>ch.setStep(k); sync();
+  new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){if(ch.st.step<1) ch.setStep(1); o.disconnect();}},{threshold:.4}).observe($('#worldSvg')); }
+
+/* 02 by country: one chart, four colored lines. Each card hands the reader one country; drawing it reveals that projection right away */
+{ const CT=[
+    {name:'United States',c:'#C2563E',a:[10.97,10.88,9.99,10.62,11.01,11.61,11.71,11.71,11.51],p:[11.54,11.61,11.68,11.76,11.85]},
+    {name:'Brazil',c:'#385974',a:[2.03,2.13,1.72,1.75,2.42,3.11,3.7,3.96,4.57],p:[4.97,5.36,5.81,6.28,6.79]},
+    {name:'France',c:'#5C1638',a:[2.02,1.9,1.77,1.82,1.9,1.95,2.01,2.04,2.09],p:[2.16,2.23,2.3,2.38,2.46]},
+    {name:'China',c:'#2D5A5E',a:[2.38,2.33,2.64,2.32,2.11,1.97,1.87,1.87,1.91],p:[1.94,1.96,1.98,2,2.02]}];
+  CT.forEach(c=>{c.g=Array(5).fill(null);c.prj='off';});
+  const svg=$('#ctySvg'), keys=$('#ckeys'), msg=$('#ctyMsg');
+  const A0=2018,A1=2026,P1=2031,N=13,YM=14, st={step:0,active:-1,act:'off'};
+  let sc=null, drawing=false;
+  const done=c=>!c.g.includes(null), cur=()=>CT[st.active], armed=()=>st.active>=0&&cur().prj==='off';
+  keys.innerHTML=CT.map(c=>`<span style="--k:${c.c}"><i></i>${c.name}</span>`).join('');
+  function render(){
+    const W=svg.clientWidth,H=svg.clientHeight; if(!W||!H) return;
+    const m={l:46,r:46,t:12,b:22}, x=y=>m.l+(y-A0)/N*(W-m.l-m.r), y=v=>m.t+(1-v/YM)*(H-m.t-m.b); sc={x,y,m,W,H};
+    const line=p=>p.map(([a,b],i)=>(i?'L':'M')+x(a).toFixed(1)+' '+y(b).toFixed(1)).join(' ');
+    let s='';
+    for(const v of [0,2,4,6,8,10,12,14]) s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'rgba(47,45,43,.1)':C.charcoal}" ${v?'stroke-dasharray="3 5"':''}/><text x="${m.l-8}" y="${y(v)+4}" font-size="11" fill="${C.mute}" text-anchor="end">${v?'$'+v+'B':'0'}</text>`;
+    for(let yr=A0;yr<=P1;yr++) if(yr%2===0||yr===P1) s+=`<text x="${x(yr)}" y="${H-5}" font-size="11" fill="${C.mute}" text-anchor="middle">${yr}</text>`;
+    if(st.active>=0) s+=`<rect x="${x(A1)}" y="${m.t}" width="${x(P1)-x(A1)}" height="${H-m.t-m.b}" fill="${C.coral}" opacity=".08" rx="6"/>`;
+    if(armed()&&cur().g[0]===null) s+=`<text x="${(x(A1)+x(P1))/2}" y="${m.t+22}" font-size="13" font-weight="600" fill="${cur().c}" text-anchor="middle">Draw ${cur().name}</text>`;
+    CT.forEach((c,i)=>{
+      const op=st.active>=0&&i!==st.active?.22:1, last=c.a.at(-1);
+      s+=`<g opacity="${op}" style="transition:opacity .4s">`;
+      s+=`<path data-a="act" d="${line(c.a.map((v,k)=>[A0+k,v]))}" fill="none" stroke="${c.c}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" pathLength="1"/>`;
+      if(st.act==='done') s+=`<circle cx="${x(A1)}" cy="${y(last)}" r="4.5" fill="#FBF5EC" stroke="${c.c}" stroke-width="2.5"/>`;
+      const gp=[[A1,last]]; for(let k=0;k<5&&c.g[k]!==null;k++) gp.push([A1+1+k,c.g[k]]);
+      if(gp.length>1) s+=`<path d="${line(gp)}" fill="none" stroke="${c.c}" stroke-width="2.5" stroke-opacity=".5" stroke-linejoin="round" stroke-linecap="round"/>`+gp.slice(1).map(([a,b])=>`<circle cx="${x(a)}" cy="${y(b)}" r="3" fill="${c.c}" fill-opacity=".5"/>`).join('');
+      if(c.prj!=='off'){const pp=line([[A1,last],...c.p.map((v,k)=>[A1+1+k,v])]);
+        s+= c.prj==='done'?`<path d="${pp}" fill="none" stroke="${c.c}" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/><circle cx="${x(P1)}" cy="${y(c.p.at(-1))}" r="4" fill="${c.c}"/><text x="${x(P1)+7}" y="${y(c.p.at(-1))+(i===3?12:i===2?-3:4)}" font-size="11" font-weight="700" fill="${c.c}">$${c.p.at(-1).toFixed(2)}B</text>`
+          :`<path data-p="${i}" d="${pp}" fill="none" stroke="${c.c}" stroke-width="3" stroke-dasharray="1" stroke-dashoffset="1" pathLength="1"/>`;}
+      if(st.act==='done'){const ly=i<2?y(last)-12:i===2?y(last)-8:y(last)+16; s+=`<text x="${x(A1)-8}" y="${ly}" font-size="11" font-weight="600" fill="${c.c}" text-anchor="end">${c.name}</text>`;}
+      s+=`</g>`;
+    });
+    svg.innerHTML=s; svg.classList.toggle('armed',armed());
+    const acts=svg.querySelectorAll('path[data-a]');
+    acts.forEach(p=>{p.style.strokeDasharray='1'; p.style.strokeDashoffset=st.act==='pending'||st.act==='off'?'1':'0';});
+    if(st.act==='pending'){ st.act='running';
+      if(still){st.act='done';requestAnimationFrame(render);}
+      else{ requestAnimationFrame(()=>requestAnimationFrame(()=>svg.querySelectorAll('path[data-a]').forEach(q=>{q.style.transition='stroke-dashoffset 1.5s cubic-bezier(.22,.7,.2,1)';q.style.strokeDashoffset='0';})));
+        setTimeout(()=>{st.act='done';render();},1550);} }
+    for(const p of svg.querySelectorAll('path[data-p]')){ const c=CT[+p.dataset.p];
+      if(c.prj==='pending'){ c.prj='running'; if(still){c.prj='done';requestAnimationFrame(render);continue;}
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{p.style.transition='stroke-dashoffset 1.3s cubic-bezier(.22,.7,.2,1)';p.style.strokeDashoffset='0';}));
+        setTimeout(()=>{c.prj='done';render();},1350);}
+      else if(c.prj==='running') p.style.strokeDashoffset='0';}
+    [...keys.children].forEach((b,i)=>{b.classList.toggle('on',i===st.active);b.classList.toggle('ok',CT[i].prj!=='off');});
+  }
+  function setGuess(e){
+    const c=cur(), r=svg.getBoundingClientRect(),{m,W,H}=sc, yr=Math.round(A0+(e.clientX-r.left-m.l)/(W-m.l-m.r)*N); if(yr<=A1||yr>P1) return;
+    c.g[yr-A1-1]=Math.max(0,Math.min(YM,(1-(e.clientY-r.top-m.t)/(H-m.t-m.b))*YM));
+    for(let i=1;i<5;i++) if(c.g[i]!==null) for(let j=0;j<i;j++) if(c.g[j]===null){const pv=j?c.g[j-1]:c.a.at(-1); c.g[j]=pv+(c.g[i]-pv)/(i-j+1);}
+    render(); sync();
+  }
+  // finishing a line reveals that country's projection and flips its card to the result
+  function reveal(i){ const c=CT[i]; c.prj='pending'; render();
+    const card=$(`#s2 .cstep[data-c="${i}"]`), e=(c.g[4]-c.p[4])/c.p[4]*100;
+    card.querySelector('.yv').textContent=`You drew $${c.g[4].toFixed(2)}B. ${verdict(e)}.`; card.classList.add('shown'); }
+  svg.addEventListener('pointerdown',e=>{if(!armed()) return; drawing=true; svg.classList.add('drawing'); svg.setPointerCapture(e.pointerId); setGuess(e);});
+  svg.addEventListener('pointermove',e=>{if(drawing) setGuess(e);});
+  const stop=()=>{ if(!drawing) return; drawing=false; svg.classList.remove('drawing'); if(done(cur())) reveal(st.active); sync(); };
+  svg.addEventListener('pointerup',stop); svg.addEventListener('pointercancel',stop);
+  new ResizeObserver(render).observe(svg);
+  function sync(){ const c=st.active>=0?cur():null;
+    msg.textContent= !c ? 'Scroll on to start drawing.' : c.prj!=='off' ? `${c.name}: ${label((c.g[4]-c.p[4])/c.p[4]*100)}`
+      : c.g[0]===null ? `Drag across the shaded area to draw ${c.name}.` : done(c) ? '' : `Keep going: ${c.g.filter(v=>v===null).length} more year(s).`; }
+  hooks.s2=k=>{st.step=k; st.active=k>=2?k-2:-1; if(k>=1&&st.act==='off') st.act='pending'; render(); sync();};
+  sync(); }
+
+/* 03 new releases: polar area (coxcomb) chart, one wedge per year clockwise from 2010 (New Releases by Year tab, Parfumo).
+   Wedge radius grows with the square root of releases, so area is proportional. It morphs total → women → men → unisex,
+   then each year's wedge splits into three side-by-side slivers. */
+{ const YRS=[2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026];
+  const TOT=[2447,2740,3688,4020,4584,5039,5560,5840,6306,6293,5581,5860,6714,8029,11186,13223,9913];
+  const S=[{name:'For women',c:'#D88AA2',v:[1179,1298,1793,1872,1941,1974,2073,2165,2125,1929,1620,1232,1192,1575,2058,2322,1903]},
+    {name:'For men',c:'#80AACE',v:[464,521,642,716,840,819,796,848,793,725,523,606,651,791,917,960,759]},
+    {name:'Unisex',c:'#5C1638',v:[803,920,1253,1433,1803,2246,2691,2826,3388,3638,3441,4022,4872,5676,8161,9825,7371]}];
+  const GRAY='#8F837B', YM=14000, svg=$('#relSvg'), POP_GAP=150, POP_ONE=420, POP_ALL=16*150+420, N=YRS.length;
+  // z: zoom toward 2015 on the "unisex overtook women's" card
+  const tgt=n=>{ if(n>=5) return {z:n===6?1:0,sp:1,ser:S.map(s=>({v:s.v,c:s.c,o:1,lab:s.name}))};
+    const one= n<=1?{v:TOT,c:GRAY,lab:'Total releases'}:{v:S[n-2].v,c:S[n-2].c,lab:S[n-2].name};
+    return {z:0,sp:0,ser:S.map((s,i)=>({...one,o:i===0?1:0}))}; };
+  let cur=tgt(1), step=1, grow=0, raf=0;
+  cur={z:0,sp:0,ser:cur.ser.map(t=>({...t,v:[...t.v]}))};
+  const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), mix=(a,b,t)=>'#'+hex(a).map((v,i)=>Math.round(v+(hex(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  function go(n){ step=n; const from={z:cur.z,sp:cur.sp,ser:cur.ser.map(c=>({...c,v:[...c.v]}))}, to=tgt(n), t0=performance.now(); cancelAnimationFrame(raf);
+    const D=still?0:(from.z!==to.z?1400:1100); const tick=now=>{ const t=D?Math.min(1,(now-t0)/D):1, e=ease(t);
+      cur={z:from.z+(to.z-from.z)*e, sp:from.sp+(to.sp-from.sp)*e, ser:to.ser.map((g,i)=>({v:g.v.map((v,k)=>from.ser[i].v[k]+(v-from.ser[i].v[k])*e),c:mix(from.ser[i].c,g.c,e),o:from.ser[i].o+(g.o-from.ser[i].o)*e,lab:g.lab}))};
+      render(); if(t<1) raf=requestAnimationFrame(tick); }; raf=requestAnimationFrame(tick); }
+  const k=v=>v>=1000?(v/1000).toFixed(1).replace('.0','')+'k':String(Math.round(v));
+  const gi=i=>{const t=(grow*POP_ALL-i*POP_GAP)/POP_ONE; return Math.max(0,Math.min(1,1-Math.pow(1-Math.max(0,t),3)));};   // one year at a time, 2010 → 2026
+  function render(){
+    const W=svg.clientWidth,H=svg.clientHeight; if(!W||!H) return;
+    const narrow=W<560, cx=W/2, cy=H/2+(narrow?6:4), R=Math.min(W,H)/2-(narrow?30:38), rad=v=>Math.sqrt(Math.max(0,v)/YM)*R;
+    const A=2*Math.PI/N, gap=A*.05, ang=i=>-Math.PI/2+i*A;
+    const pt=(a,r)=>[(cx+Math.cos(a)*r).toFixed(1),(cy+Math.sin(a)*r).toFixed(1)];
+    const wedge=(a0,a1,r)=>r<.3?'':`M${cx} ${cy}L${pt(a0,r).join(' ')}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${pt(a1,r).join(' ')}Z`;
+    // zoom: scale up around the 2014–2015 wedges and bring them to the lower middle, clear of the card
+    const z=cur.z, ZS=1+1.7*z, dim=i=>i===4||i===5?1:1-.82*z, fa=ang(5)-A*.1, F=[cx+Math.cos(fa)*rad(1900)*.62, cy+Math.sin(fa)*rad(1900)*.62], to=[W/2,H*.76];
+    const px=cx+(F[0]-cx)*z, py=cy+(F[1]-cy)*z, qx=cx+(to[0]-cx)*z, qy=cy+(to[1]-cy)*z, fz=v=>(v/ZS).toFixed(2);
+    let s=`<defs><clipPath id="relClip"><rect x="0" y="-4" width="${W}" height="${H+8}"/></clipPath></defs><g clip-path="${z>.001?'url(#relClip)':''}"><g transform="translate(${qx.toFixed(1)},${qy.toFixed(1)}) scale(${ZS.toFixed(3)}) translate(${(-px).toFixed(1)},${(-py).toFixed(1)})">`;
+    // rings and their values, read up the vertical axis
+    for(const v of [2000,5000,10000,14000]) s+=`<circle cx="${cx}" cy="${cy}" r="${rad(v)}" fill="none" stroke="rgba(47,45,43,${v===14000?.18:.1})" stroke-dasharray="3 5" vector-effect="non-scaling-stroke"/><text x="${cx+4/ZS}" y="${cy-rad(v)+12/ZS}" font-size="${fz(10)}" fill="${C.mute}">${k(v)}</text>`;
+    // year labels around the outside
+    YRS.forEach((yr,i)=>{ if(narrow&&i%2&&i!==16) return; const a=ang(i)+A/2, [x,y]=pt(a,R+(narrow?14:18)), c=Math.cos(a);
+      s+=`<text x="${x}" y="${(+y+4/ZS).toFixed(1)}" font-size="${fz(narrow?10:11)}" fill="${C.mute}" text-anchor="${Math.abs(c)<.25?'middle':c>0?'start':'end'}">${yr===2026?'2026*':yr}</text>`; });
+    // total, dashed, for scale once categories show
+    if(step>=2) TOT.forEach((v,i)=>s+=`<path d="${wedge(ang(i)+gap,ang(i)+A-gap,rad(v)*gi(i))}" fill="none" stroke="${GRAY}" stroke-width="1.2" stroke-dasharray="3 3" opacity="${(.7*dim(i)).toFixed(2)}" vector-effect="non-scaling-stroke"/>`);
+    // series: full-width wedges, or thirds of the year's slice when split
+    cur.ser.forEach((c,si)=>{ if(c.o<.02) return; s+=`<g opacity="${c.o.toFixed(3)}">`;
+      c.v.forEach((v,i)=>{ const a=ang(i)+gap, w=A-2*gap, a0=a+cur.sp*w*si/3, a1=a+w-cur.sp*w*(2-si)/3;
+        s+=`<path d="${wedge(a0,a1,rad(v)*gi(i))}" fill="${c.c}" fill-opacity="${(.78*dim(i)).toFixed(3)}" stroke="#FBF5EC" stroke-width="1" vector-effect="non-scaling-stroke"><title>${YRS[i]}: ${Math.round(v).toLocaleString('en-US')} ${c.lab.toLowerCase()}</title></path>`; });
+      if(step<5&&grow>=1) [0,15].forEach(i=>{const [x,y]=pt(ang(i)+A/2,rad(c.v[i])+12); s+=`<text x="${x}" y="${(+y+4).toFixed(1)}" font-size="12" font-weight="700" fill="${C.charcoal}" text-anchor="middle" stroke="#F5EFE6" stroke-width="3" paint-order="stroke">${Math.round(c.v[i]).toLocaleString('en-US')}</text>`;});
+      s+=`</g>`; });
+    // zoomed labels: women vs unisex in 2014 and 2015, just outside each year's slice
+    if(z>.6) [4,5].forEach(i=>{ const u=S[2].v[i], w=S[0].v[i], a=ang(i)+A/2, op=((z-.6)/.4).toFixed(2), [lx,ly]=pt(a,Math.max(rad(u),rad(w))+14/ZS), L=15/ZS;
+      s+=`<g opacity="${op}" text-anchor="start" font-size="${fz(12)}" font-weight="700" stroke="#F5EFE6" stroke-width="${fz(3)}" paint-order="stroke">`+
+        `<text x="${lx}" y="${ly}" fill="${C.charcoal}">${YRS[i]}</text>`+
+        `<text x="${lx}" y="${(+ly+L).toFixed(1)}" fill="#A8506F">Women ${w.toLocaleString('en-US')}</text>`+
+        `<text x="${lx}" y="${(+ly+2*L).toFixed(1)}" fill="#5C1638">Unisex ${u.toLocaleString('en-US')}</text></g>`; });
+    s+=`</g></g>`;
+    // key
+    const keys=step>=5?S.map(s=>[s.name,s.c]).concat([['Total','none']]):[[cur.ser[0].lab,cur.ser[0].c]].concat(step>=2?[['Total','none']]:[]);
+    keys.forEach(([t,c],i)=>s+=`<g transform="translate(4,${14+i*20})"><rect width="12" height="12" rx="3" y="-10" fill="${c==='none'?'none':c}" ${c==='none'?`stroke="${GRAY}" stroke-dasharray="3 2"`:''}/><text x="18" font-size="12" font-weight="600" fill="${C.charcoal}">${t}</text></g>`);
+    svg.innerHTML=s;
+  }
+  new ResizeObserver(render).observe(svg);
+  new IntersectionObserver((es,o)=>{if(!es[0].isIntersecting) return; o.disconnect();
+    if(still){grow=1;render();return;} const t0=performance.now();
+    const tick=now=>{grow=Math.min(1,(now-t0)/POP_ALL); render(); if(grow<1) requestAnimationFrame(tick);}; requestAnimationFrame(tick);},{threshold:.4}).observe(svg);
+  hooks.s3=n=>{ if(n!==step) go(n); };
+}
+
+/* 04 perfume notes: sankey from scent family → main accord (mainaccord1) → first listed top note (Top), fra_cleaned tab, Fragrantica.
+   An accord that sits in two families is split evenly between them, so its bar carries both colors. */
+{ const FAM=[{k:'fresh',n:'Fresh',c:'#80AACE',d:'#385974'},{k:'floral',n:'Floral',c:'#D88AA2',d:'#5C1638'},{k:'gourmand',n:'Gourmand',c:'#D3AFD8',d:'#7E4F86'},
+    {k:'oriental',n:'Oriental',c:'#E28B63',d:'#C2563E'},{k:'woody',n:'Woody',c:'#A9BFAF',d:'#2D5A5E'}];
+  const ACC=[{"n":"citrus","v":3320,"f":["fresh"]},{"n":"woody","v":3152,"f":["woody"]},{"n":"fruity","v":2280,"f":["fresh","floral"]},{"n":"white floral","v":1937,"f":["floral"]},{"n":"floral","v":1682,"f":["floral"]},{"n":"aromatic","v":1666,"f":["fresh","woody"]},{"n":"warm spicy","v":1329,"f":["oriental"]},{"n":"amber","v":1273,"f":["oriental"]},{"n":"sweet","v":1225,"f":["gourmand"]},{"n":"vanilla","v":987,"f":["gourmand","oriental"]},{"n":"rose","v":823,"f":["floral"]},{"n":"powdery","v":802,"f":["floral","oriental"]},{"n":"fresh spicy","v":547,"f":["fresh","oriental"]},{"n":"green","v":503,"f":["fresh"]},{"n":"musky","v":405,"f":["oriental"]},{"n":"leather","v":277,"f":["woody","oriental"]},{"n":"oud","v":159,"f":["woody","oriental"]},{"n":"aquatic","v":134,"f":["fresh"]},{"n":"fresh","v":128,"f":["fresh"]},{"n":"marine","v":119,"f":["fresh"]},
+    {"n":"other accords","o":{"fresh":217,"floral":385,"woody":202,"gourmand":398,"oriental":103}}];
+  const fi=k=>FAM.findIndex(f=>f.k===k), L=[];
+  ACC.forEach(a=>{ if(['woody','floral','fresh','oriental','gourmand'].includes(a.n)) a.n+=' accord'; });
+  ACC.forEach((a,t)=>{ if(a.o){a.v=0; for(const f in a.o){L.push({s:fi(f),t,v:a.o[f]}); a.v+=a.o[f];}} else a.f.forEach(f=>L.push({s:fi(f),t,v:a.v/a.f.length}));
+    const fs=a.o?[]:a.f.map(fi); a.key=a.o?99:fs.reduce((p,q)=>p+q,0)/fs.length; a.fs=fs; });
+  FAM.forEach((f,i)=>f.v=L.filter(l=>l.s===i).reduce((p,l)=>p+l.v,0));
+  const T=FAM.reduce((p,f)=>p+f.v,0), order=ACC.map((a,i)=>i).sort((p,q)=>ACC[p].key-ACC[q].key||ACC[q].v-ACC[p].v);
+  const N3={"notes":["bergamot","mandarin orange","lemon","grapefruit","pink pepper","cardamom","orange","pear","black currant","peach","lavender","citruses","neroli","ginger","saffron","raspberry"],"f2":[[0,0,873],[0,1,452],[0,2,749],[0,3,446],[0,4,27],[0,5,16],[0,6,207],[0,7,28],[0,8,19],[0,9,21],[0,10,31],[0,11,164],[0,12,67],[0,13,42],[0,14,7],[0,15,12],[0,16,159],[1,0,699],[1,1,177],[1,2,204],[1,3,154],[1,4,191],[1,5,187],[1,6,67],[1,7,46],[1,8,80],[1,9,64],[1,10,148],[1,11,86],[1,12,55],[1,13,80],[1,14,135],[1,15,43],[1,16,736],[2,0,185],[2,1,173],[2,2,85],[2,3,98],[2,4,60],[2,5,14],[2,6,56],[2,7,255],[2,8,331],[2,9,237],[2,10,3],[2,11,37],[2,12,6],[2,13,13],[2,14,12],[2,15,284],[2,16,431],[3,0,328],[3,1,196],[3,2,100],[3,3,56],[3,4,89],[3,5,16],[3,6,44],[3,7,107],[3,8,40],[3,9,123],[3,10,17],[3,11,49],[3,12,156],[3,13,31],[3,14,13],[3,15,26],[3,16,546],[4,0,322],[4,1,143],[4,2,90],[4,3,76],[4,4,79],[4,5,10],[4,6,26],[4,7,106],[4,8,82],[4,9,99],[4,10,12],[4,11,44],[4,12,33],[4,13,23],[4,14,11],[4,15,26],[4,16,500],[5,0,401],[5,1,91],[5,2,247],[5,3,143],[5,4,27],[5,5,119],[5,6,24],[5,7,13],[5,8,12],[5,9,4],[5,10,232],[5,11,39],[5,12,21],[5,13,38],[5,14,7],[5,15,2],[5,16,246],[6,0,147],[6,1,58],[6,2,46],[6,3,34],[6,4,45],[6,5,323],[6,6,37],[6,7,10],[6,8,13],[6,9,24],[6,10,65],[6,11,24],[6,12,10],[6,13,129],[6,14,151],[6,15,9],[6,16,204],[7,0,234],[7,1,83],[7,2,59],[7,3,33],[7,4,93],[7,5,49],[7,6,30],[7,7,15],[7,8,19],[7,9,21],[7,10,41],[7,11,42],[7,12,19],[7,13,30],[7,14,86],[7,15,16],[7,16,403],[8,0,120],[8,1,96],[8,2,74],[8,3,30],[8,4,59],[8,5,14],[8,6,51],[8,7,102],[8,8,37],[8,9,67],[8,10,24],[8,11,19],[8,12,10],[8,13,14],[8,14,25],[8,15,111],[8,16,372],[9,0,141],[9,1,91],[9,2,44],[9,3,28],[9,4,52],[9,5,27],[9,6,31],[9,7,53],[9,8,26],[9,9,46],[9,10,46],[9,11,23],[9,12,16],[9,13,17],[9,14,12],[9,15,12],[9,16,322],[10,0,130],[10,1,49],[10,2,42],[10,3,23],[10,4,99],[10,5,11],[10,6,12],[10,7,36],[10,8,40],[10,9,23],[10,10,4],[10,11,20],[10,12,8],[10,13,4],[10,14,52],[10,15,28],[10,16,242],[11,0,186],[11,1,55],[11,2,29],[11,3,12],[11,4,46],[11,5,21],[11,6,14],[11,7,31],[11,8,14],[11,9,71],[11,10,16],[11,11,18],[11,12,35],[11,13,6],[11,14,4],[11,15,28],[11,16,216],[12,0,180],[12,1,33],[12,2,24],[12,3,55],[12,4,18],[12,5,23],[12,6,11],[12,7,5],[12,8,4],[12,10,45],[12,11,17],[12,12,5],[12,13,14],[12,14,10],[12,15,2],[12,16,101],[13,0,103],[13,1,33],[13,2,35],[13,3,21],[13,4,8],[13,5,8],[13,6,8],[13,7,8],[13,8,16],[13,9,9],[13,10,14],[13,11,21],[13,12,15],[13,13,9],[13,14,2],[13,15,1],[13,16,192],[14,0,79],[14,1,17],[14,2,22],[14,3,10],[14,4,50],[14,5,5],[14,6,4],[14,7,14],[14,8,7],[14,9,12],[14,10,18],[14,11,6],[14,12,8],[14,13,4],[14,14,10],[14,15,5],[14,16,134],[15,0,45],[15,1,12],[15,2,9],[15,3,6],[15,4,12],[15,5,11],[15,6,4],[15,7,4],[15,9,1],[15,10,8],[15,11,4],[15,12,1],[15,13,7],[15,14,67],[15,15,26],[15,16,60],[16,0,12],[16,1,5],[16,2,3],[16,4,7],[16,5,4],[16,6,2],[16,8,2],[16,9,2],[16,10,4],[16,11,6],[16,12,4],[16,13,2],[16,14,30],[16,15,6],[16,16,70],[17,0,16],[17,1,13],[17,2,6],[17,3,11],[17,4,1],[17,6,5],[17,7,17],[17,8,2],[17,10,4],[17,11,5],[17,13,4],[17,15,1],[17,16,49],[18,0,14],[18,1,7],[18,2,19],[18,3,1],[18,4,6],[18,5,2],[18,6,3],[18,7,11],[18,8,5],[18,9,1],[18,11,16],[18,12,3],[18,13,6],[18,16,34],[19,0,21],[19,1,9],[19,2,15],[19,3,7],[19,4,1],[19,5,3],[19,6,1],[19,7,2],[19,9,1],[19,11,10],[19,14,1],[19,16,48],[20,0,213],[20,1,91],[20,2,59],[20,3,56],[20,4,66],[20,5,22],[20,6,27],[20,7,27],[20,8,27],[20,9,37],[20,10,68],[20,11,38],[20,12,44],[20,13,18],[20,14,25],[20,15,12],[20,16,475]]};
+  const NOTE=[...N3.notes,'other top notes'].map(n=>({n,v:0})), L2=N3.f2.map(([m,r,v])=>({m,r,v}));
+  L2.forEach(l=>NOTE[l.r].v+=l.v);
+  const mfam=t=>ACC[t].o?-1:ACC[t].fs[0];   // flow color for the accord → note step
+  const has=(t,f)=>ACC[t].o?ACC[t].o[FAM[f].k]>0:ACC[t].fs.includes(f);
+  // each family's five most common top notes (flows from its accords; shared accords count half)
+  const TOPF=FAM.map((f,fi2)=>NOTE.map((n,r)=>({r,v:L2.filter(l=>l.r===r&&has(l.m,fi2)).reduce((p,l)=>p+l.v/(ACC[l.m].o?1:ACC[l.m].fs.length),0)}))
+    .filter(o=>o.r<NOTE.length-1).sort((a,b)=>b.v-a.v).slice(0,5).map(o=>o.r));
+  const svg=$('#skSvg'); let hi=-1, phase='idle';   // idle → run (flows sweeping) → done
+  const LD=1000, FD=280, S1=4*FD+LD-100, FD2=170;   // flow duration, stagger per family, when the second sweep starts (ms)
+  const fmt=v=>Math.round(v).toLocaleString('en-US');
+  const band=(xa,ya,xb,yb,h)=>{const xm=(xa+xb)/2; return `M${xa} ${ya}C${xm} ${ya} ${xm} ${yb} ${xb} ${yb}L${xb} ${yb+h}C${xm} ${yb+h} ${xm} ${ya+h} ${xa} ${ya+h}Z`;};
+  function spread(labs,H){ for(let i=1;i<labs.length;i++) if(labs[i].y-labs[i-1].y<13) labs[i].y=labs[i-1].y+13;
+    const over=labs.at(-1).y-(H-2); if(over>0) for(let i=labs.length-1;i>=0;i--){labs[i].y-=over; if(i&&labs[i].y-labs[i-1].y>=13) break;} }
+  function render(){
+    const W=svg.clientWidth,H=svg.clientHeight; if(!W||!H) return;
+    const narrow=W<640, nw=narrow?8:12, m={l:narrow?62:96,r:narrow?92:140,t:4,b:4}, ih=H-m.t-m.b;
+    const kk=Math.min((ih-4*18)/T,(ih-(ACC.length-1)*8)/T), gl=(ih-T*kk)/4, gr=(ih-T*kk)/(ACC.length-1), g3=(ih-T*kk)/(NOTE.length-1);
+    const x0=m.l, x2=W-m.r-nw, x1=Math.round(x0+(x2-x0)*.48);
+    let yy=m.t; FAM.forEach(f=>{f.y=yy; f.h=f.v*kk; yy+=f.h+gl;});
+    yy=m.t; order.forEach(i=>{const a=ACC[i]; a.y=yy; a.h=a.v*kk; yy+=a.h+gr;});
+    const pos=i=>order.indexOf(i);
+    // notes ordered by where their flows come from, so bands cross less; "other" last
+    const nord=NOTE.map((n,i)=>i).sort((p,q)=>{ if(p===NOTE.length-1) return 1; if(q===NOTE.length-1) return -1;
+      const c=r=>L2.filter(l=>l.r===r).reduce((s,l)=>s+pos(l.m)*l.v,0)/NOTE[r].v; return c(p)-c(q);});
+    yy=m.t; nord.forEach(i=>{const n=NOTE[i]; n.y=yy; n.h=n.v*kk; yy+=n.h+g3;});
+    FAM.forEach((f,i)=>{let o=f.y; L.filter(l=>l.s===i).sort((p,q)=>pos(p.t)-pos(q.t)).forEach(l=>{l.y0=o;o+=l.v*kk;});});
+    ACC.forEach((a,t)=>{let o=a.y; L.filter(l=>l.t===t).sort((p,q)=>p.s-q.s).forEach(l=>{l.y1=o;o+=l.v*kk;});
+      o=a.y; L2.filter(l=>l.m===t).sort((p,q)=>nord.indexOf(p.r)-nord.indexOf(q.r)).forEach(l=>{l.y0=o;o+=l.v*kk;});});
+    NOTE.forEach((n,r)=>{let o=n.y; L2.filter(l=>l.r===r).sort((p,q)=>pos(p.m)-pos(q.m)).forEach(l=>{l.y1=o;o+=l.v*kk;});});
+    let s='';
+    L.forEach(l=>{const f=FAM[l.s];
+      s+=`<path class="lk" data-s="${l.s}" data-d="${l.s*FD}" d="${band(x0+nw,l.y0,x1,l.y1,l.v*kk)}" fill="${f.c}" fill-opacity=".6"><title>${f.n} → ${ACC[l.t].n}: ${fmt(l.v)}${ACC[l.t].fs.length>1?' (half of '+fmt(ACC[l.t].v)+', shared)':''}</title></path>`;});
+    L2.forEach(l=>{const f=mfam(l.m), c=f<0?'#B9AFA6':FAM[f].c, oth=l.r===NOTE.length-1;
+      s+=`<path class="lk l2" data-t="${l.m}" data-o="${oth?1:0}" data-d="${S1+Math.max(0,f)*FD2}" d="${band(x1+nw,l.y0,x2,l.y1,l.v*kk)}" fill="${c}" fill-opacity="${oth?.18:.55}"><title>${ACC[l.m].n} → ${NOTE[l.r].n}: ${fmt(l.v)}</title></path>`;});
+    FAM.forEach((f,i)=>{const cy=f.y+f.h/2;
+      s+=`<g class="nd fn" data-i="${i}"><rect x="${x0}" y="${f.y}" width="${nw}" height="${Math.max(1,f.h)}" rx="3" fill="${f.c}"/>`+
+        `<text x="${x0-10}" y="${cy-2}" font-size="${narrow?12:14}" font-weight="700" fill="${f.d}" text-anchor="end">${f.n}</text>`+
+        `<text x="${x0-10}" y="${cy+14}" font-size="${narrow?10:12}" fill="${C.mute}" text-anchor="end">${fmt(f.v)} · ${(f.v/T*100).toFixed(0)}%</text></g>`;});
+    // accord bars: one colored segment per family feeding it, so shared accords show both colors
+    const labs=[];
+    order.forEach(t=>{const a=ACC[t];
+      s+=`<g class="nd an" data-t="${t}">`+L.filter(l=>l.t===t).map(l=>`<rect class="rn" data-d="${l.s*FD+LD-150}" x="${x1}" y="${l.y1}" width="${nw}" height="${Math.max(1,l.v*kk)}" fill="${FAM[l.s].c}"/>`).join('')+`</g>`;
+      labs.push({y:a.y+a.h/2+4,a,t,d:Math.min(...L.filter(l=>l.t===t).map(l=>l.s))*FD+LD-150});});
+    spread(labs,H);
+    labs.forEach(({y,a,t,d})=>s+=`<g class="tl" data-t="${t}"><text class="rn" data-d="${d}" x="${x1+nw+6}" y="${y}" font-size="${narrow?9.5:11.5}" fill="${C.charcoal}" stroke="#F5EFE6" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${a.n} <tspan fill="${C.mute}">${fmt(a.v)}</tspan></text></g>`);
+    // top-note bars and labels appear when the first flow reaches them
+    const nl=[];
+    nord.forEach(r=>{const n=NOTE[r], ins=L2.filter(l=>l.r===r), d=S1+Math.min(...ins.map(l=>Math.max(0,mfam(l.m))))*FD2+LD-150;
+      s+=`<g class="nd nn" data-r="${r}">`+ins.map(l=>{const f=mfam(l.m); return `<rect class="rn" data-d="${d}" data-f="${f}" x="${x2}" y="${l.y1}" width="${nw}" height="${Math.max(.6,l.v*kk)}" fill="${f<0?'#B9AFA6':FAM[f].c}"/>`;}).join('')+`</g>`;
+      nl.push({y:n.y+n.h/2+4,n,r,d});});
+    spread(nl,H);
+    nl.forEach(({y,n,r,d})=>s+=`<g class="tn" data-r="${r}"><text class="rn" data-d="${d}" x="${x2+nw+8}" y="${y}" font-size="${narrow?10:12}" ${r===NOTE.length-1?'font-style="italic" ':''}fill="${C.charcoal}">${n.n} <tspan fill="${C.mute}">${fmt(n.v)}</tspan></text></g>`);
+    svg.innerHTML=s; paint();
+  }
+  // show the sweep state (idle/run/done) and the family highlight on the existing elements
+  function paint(){
+    if(phase==='done') svg.querySelectorAll('.lk,.rn').forEach(e=>{e.style.transition='none';e.style.clipPath='inset(0 0 0 0)';e.style.opacity='1';});
+    svg.querySelectorAll('.lk:not(.l2)').forEach(e=>e.setAttribute('fill-opacity',hi<0||+e.dataset.s===hi?.6:.1));
+    svg.querySelectorAll('.l2').forEach(e=>{const on=hi<0||has(+e.dataset.t,hi), o=+e.dataset.o; e.setAttribute('fill-opacity',on?(o?.18:.55):(o?.04:.08));});
+    svg.querySelectorAll('.fn').forEach(e=>e.setAttribute('opacity',hi<0||+e.dataset.i===hi?1:.3));
+    svg.querySelectorAll('.an,.tl').forEach(e=>{const t=+e.dataset.t; e.setAttribute('opacity',hi<0||L.some(l=>l.t===t&&l.s===hi)?1:.3);});
+    // a top note stays lit when it is one of the highlighted family's five most common notes; its bar keeps only that family's segments
+    svg.querySelectorAll('.nn,.tn').forEach(e=>{const r=+e.dataset.r; e.setAttribute('opacity',hi<0||TOPF[hi].includes(r)?1:.3);});
+    svg.querySelectorAll('.nn rect').forEach(e=>e.setAttribute('fill-opacity',hi<0||+e.dataset.f===hi?1:.25));
+  }
+  function sweep(){ if(phase!=='idle') return; phase='run';
+    if(still){phase='done';paint();return;}
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      svg.querySelectorAll('.lk').forEach(e=>{e.style.transition=`clip-path ${LD}ms cubic-bezier(.45,.05,.35,1) ${e.dataset.d}ms, fill-opacity .5s`;e.style.clipPath='inset(0 0 0 0)';});
+      svg.querySelectorAll('.rn').forEach(e=>{e.style.transition=`opacity .45s ease ${e.dataset.d}ms`;e.style.opacity='1';});}));
+    setTimeout(()=>{phase='done';paint();},S1+4*FD2+LD+500); }
+  new ResizeObserver(render).observe(svg);
+  new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){o.disconnect(); sweep();}},{threshold:.35}).observe(svg);
+  const STEP2FAM=[-1,-1,0,1,3,4,2,-1];
+  hooks.s4=n=>{hi=STEP2FAM[n]??-1; paint(); sweep();};
+  addEventListener('resize',()=>{ if(phase==='run'){phase='done';} });
+}
+/* 05 accords by gender: circle clusters (fra_cleaned tab, Gender + mainaccord1, Fragrantica).
+   Each accord is a circle whose area is its share of the group; circles gather near their family and re-pack for each group. */
+{ const ACC=[{"n":"citrus","f":["fresh"],"all":3320,"women":1323,"men":883,"unisex":1114},{"n":"woody","f":["woody"],"all":3152,"women":833,"men":978,"unisex":1341},{"n":"fruity","f":["fresh","floral"],"all":2280,"women":1736,"men":128,"unisex":416},{"n":"white floral","f":["floral"],"all":1937,"women":1505,"men":25,"unisex":407},{"n":"floral","f":["floral"],"all":1682,"women":1416,"men":13,"unisex":253},{"n":"aromatic","f":["fresh","woody"],"all":1666,"women":153,"men":1059,"unisex":454},{"n":"warm spicy","f":["oriental"],"all":1329,"women":308,"men":443,"unisex":578},{"n":"amber","f":["oriental"],"all":1273,"women":337,"men":266,"unisex":670},{"n":"sweet","f":["gourmand"],"all":1225,"women":828,"men":71,"unisex":326},{"n":"vanilla","f":["gourmand","oriental"],"all":987,"women":564,"men":147,"unisex":276},{"n":"rose","f":["floral"],"all":823,"women":517,"men":19,"unisex":287},{"n":"powdery","f":["floral","oriental"],"all":802,"women":521,"men":46,"unisex":235},{"n":"fresh spicy","f":["fresh","oriental"],"all":547,"women":61,"men":348,"unisex":138},{"n":"green","f":["fresh"],"all":503,"women":218,"men":107,"unisex":178},{"n":"musky","f":["oriental"],"all":405,"women":176,"men":43,"unisex":186},{"n":"leather","f":["woody","oriental"],"all":277,"women":31,"men":74,"unisex":172},{"n":"oud","f":["woody","oriental"],"all":159,"women":19,"men":20,"unisex":120},{"n":"aquatic","f":["fresh"],"all":134,"women":60,"men":52,"unisex":22},{"n":"fresh","f":["fresh"],"all":128,"women":95,"men":15,"unisex":18},{"n":"marine","f":["fresh"],"all":119,"women":32,"men":35,"unisex":52},{"n":"iris","f":["floral"],"all":105,"women":38,"men":34,"unisex":33},{"n":"yellow floral","f":["floral"],"all":97,"women":61,"men":2,"unisex":34},{"n":"ozonic","f":["fresh"],"all":94,"women":42,"men":32,"unisex":20},{"n":"lavender","f":["fresh","floral"],"all":87,"women":23,"men":35,"unisex":29},{"n":"patchouli","f":["woody"],"all":80,"women":49,"men":6,"unisex":25},{"n":"tropical","f":["fresh","gourmand"],"all":77,"women":56,"men":3,"unisex":18},{"n":"almond","f":["gourmand"],"all":63,"women":35,"men":7,"unisex":21},{"n":"earthy","f":["woody"],"all":51,"women":28,"men":10,"unisex":13},{"n":"caramel","f":["gourmand"],"all":49,"women":34,"men":2,"unisex":13},{"n":"soft spicy","f":["oriental"],"all":49,"women":21,"men":15,"unisex":13},{"n":"tobacco","f":["woody","oriental"],"all":48,"women":3,"men":19,"unisex":26},{"n":"coconut","f":["gourmand"],"all":46,"women":26,"men":6,"unisex":14},{"n":"honey","f":["floral","gourmand"],"all":45,"women":20,"men":4,"unisex":21},{"n":"violet","f":["floral"],"all":41,"women":34,"men":3,"unisex":4},{"n":"tuberose","f":["floral"],"all":40,"women":26,"men":1,"unisex":13},{"n":"cherry","f":["gourmand"],"all":39,"women":23,"men":0,"unisex":16},{"n":"lactonic","f":["gourmand"],"all":38,"women":27,"men":0,"unisex":11},{"n":"aldehydic","f":["floral"],"all":36,"women":24,"men":1,"unisex":11},{"n":"cacao","f":["gourmand"],"all":26,"women":13,"men":2,"unisex":11},{"n":"smoky","f":["woody"],"all":25,"women":3,"men":7,"unisex":15},{"n":"coffee","f":["gourmand"],"all":22,"women":6,"men":5,"unisex":11},{"n":"mossy","f":["woody"],"all":22,"women":10,"men":3,"unisex":9},{"n":"animalic","f":["oriental"],"all":18,"women":1,"men":2,"unisex":15},{"n":"herbal","f":["fresh"],"all":17,"women":3,"men":2,"unisex":12},{"n":"nutty","f":["gourmand"],"all":16,"women":7,"men":0,"unisex":9},{"n":"mineral","f":["fresh"],"all":12,"women":2,"men":2,"unisex":8},{"n":"anis","f":["gourmand"],"all":11,"women":2,"men":5,"unisex":4},{"n":"cinnamon","f":["gourmand","oriental"],"all":10,"women":5,"men":5,"unisex":0},{"n":"chocolate","f":["gourmand"],"all":9,"women":4,"men":0,"unisex":5},{"n":"coca-cola","f":["gourmand"],"all":7,"women":4,"men":0,"unisex":3},{"n":"balsamic","f":["oriental"],"all":6,"women":3,"men":0,"unisex":3},{"n":"metallic","f":["fresh"],"all":5,"women":0,"men":1,"unisex":4},{"n":"salty","f":["fresh"],"all":5,"women":3,"men":0,"unisex":2},{"n":"soapy","f":["fresh"],"all":2,"women":0,"men":0,"unisex":2},{"n":"champagne","f":["gourmand"],"all":2,"women":2,"men":0,"unisex":0},{"n":"whiskey","f":["gourmand"],"all":2,"women":0,"men":1,"unisex":1},{"n":"beeswax","f":["gourmand"],"all":1,"women":1,"men":0,"unisex":0},{"n":"rum","f":["gourmand"],"all":1,"women":0,"men":0,"unisex":1},{"n":"oriental","f":["oriental"],"all":1,"women":1,"men":0,"unisex":0}];
+  ACC.forEach(a=>{ a.lb=['woody','floral','fresh','oriental','gourmand'].includes(a.n)?a.n+' accord':a.n; });
+  const FN={fresh:'Fresh',floral:'Floral',gourmand:'Gourmand',oriental:'Oriental',woody:'Woody'};
+  const FC={fresh:['#80AACE','#385974'],floral:['#D88AA2','#5C1638'],gourmand:['#D3AFD8','#7E4F86'],oriental:['#E28B63','#C2563E'],woody:['#A9BFAF','#2D5A5E']};
+  const FAMS=['fresh','floral','gourmand','oriental','woody'], GR=['all','women','men','unisex'];
+  const GN={all:'All perfumes',women:'For women',men:'For men',unisex:'Unisex'};
+  const TOTS={}; GR.forEach(g=>TOTS[g]=ACC.reduce((p,a)=>p+a[g],0));
+  const svg=$('#accSvg'); let L=null, g=0, cur=null, raf=0, W=0, H=0;
+  // greedy circle packing: biggest first, each circle placed touching earlier ones as close as possible to its family's anchor
+  function pack(key){
+    const narrow=W<560, cx=W/2, cy=H/2+(narrow?10:14), ar=Math.min(W,H)*(narrow?.26:.24);
+    const anc={}; FAMS.forEach((f,i)=>{const t=-Math.PI/2+i*2*Math.PI/5; anc[f]=[cx+Math.cos(t)*ar*1.4,cy+Math.sin(t)*ar*1.1];});
+    const S=Math.sqrt(.36*W*H/Math.PI), pad=2.5, gap=W<560?7:12, out=[];   // gap: extra space between circles that share no family
+    const items=ACC.map((a,i)=>({i,f:a.f,r:a[key]?Math.max(2,Math.sqrt(a[key]/TOTS[key])*S):0,
+      ax:a.f.reduce((p,f)=>p+anc[f][0],0)/a.f.length, ay:a.f.reduce((p,f)=>p+anc[f][1],0)/a.f.length})).sort((p,q)=>q.r-p.r);
+    let cf=[]; const sep=o=>o.f.some(f=>cf.includes(f))?pad:pad+gap;
+    const ok=(x,y,r)=>x-r>=2&&x+r<=W-2&&y-r>=30&&y+r<=H-2&&out.every(o=>Math.hypot(o.x-x,o.y-y)>=o.r+r+sep(o)-.01);
+    for(const it of items){ cf=it.f; if(!it.r){out.push({...it,x:it.ax,y:it.ay});continue;}
+      let best=null,bd=1e9; const tryp=(x,y)=>{const d=Math.hypot(x-it.ax,y-it.ay); if(d<bd&&ok(x,y,it.r)){bd=d;best=[x,y];}};
+      tryp(it.ax,it.ay);
+      const placed=out.filter(o=>o.r);
+      for(const o of placed){const R=o.r+it.r+sep(o), t=Math.atan2(it.ay-o.y,it.ax-o.x); tryp(o.x+Math.cos(t)*R,o.y+Math.sin(t)*R);}
+      for(let a=0;a<placed.length;a++) for(let b=a+1;b<placed.length;b++){const A=placed[a],B=placed[b], ra=A.r+it.r+sep(A), rb=B.r+it.r+sep(B), d=Math.hypot(B.x-A.x,B.y-A.y);
+        if(d>ra+rb||d<Math.abs(ra-rb)||!d) continue; const l=(ra*ra-rb*rb+d*d)/(2*d), h=Math.sqrt(Math.max(0,ra*ra-l*l)), ux=(B.x-A.x)/d, uy=(B.y-A.y)/d, px=A.x+ux*l, py=A.y+uy*l;
+        tryp(px-uy*h,py+ux*h); tryp(px+uy*h,py-ux*h);}
+      if(!best) for(let k=0;k<400&&!best;k++){const t=k*.5, rr=k*1.2; if(ok(it.ax+Math.cos(t)*rr,it.ay+Math.sin(t)*rr,it.r)) best=[it.ax+Math.cos(t)*rr,it.ay+Math.sin(t)*rr];}
+      best=best||[it.ax,it.ay]; out.push({...it,x:best[0],y:best[1]}); }
+    const res=[]; out.forEach(o=>res[o.i]={x:o.x,y:o.y,r:o.r}); return res;
+  }
+  const pct=(a,key)=>(a[key]/TOTS[key]*100);
+  function build(){
+    W=svg.clientWidth; H=svg.clientHeight; if(!W||!H) return;
+    L=GR.map(pack); cur=L[g].map(p=>({...p}));
+    let s=`<defs><filter id="accBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${W<560?10:16}"/></filter></defs>`;
+    s+=`<g class="glow" filter="url(#accBlur)" opacity=".55">`+ACC.map((a,i)=>`<circle data-i="${i}" fill="${FC[a.f[a.f.length-1]][0]}"/>`).join('')+`</g>`;
+    s+=`<g class="cir">`+ACC.map((a,i)=>`<circle data-i="${i}" fill="${FC[a.f[0]][0]}" fill-opacity=".78" stroke="${FC[a.f[a.f.length-1]][1]}" stroke-width="1.3"><title></title></circle>`).join('')+`</g>`;
+    s+=`<text class="gname" x="4" y="20" font-size="${W<560?15:19}" font-weight="600" fill="${C.charcoal}"></text><g class="lab"></g>`;
+    svg.innerHTML=s; place(); labels();
+  }
+  function place(){
+    svg.querySelectorAll('.cir circle,.glow circle').forEach(c=>{const p=cur[+c.dataset.i], glow=c.closest('.glow');
+      c.setAttribute('cx',p.x.toFixed(1)); c.setAttribute('cy',p.y.toFixed(1)); c.setAttribute('r',Math.max(0,glow?p.r*1.35+6:p.r).toFixed(1));});
+  }
+  // labels inside big circles; mid-sized ones get an italic label beside them when there's room
+  function labels(){
+    const key=GR[g], boxes=[], fs=W<560?.85:1; let s='';
+    svg.querySelector('.gname').textContent=`${GN[key]} · ${TOTS[key].toLocaleString('en-US')}`;
+    svg.querySelectorAll('.cir circle').forEach(c=>{const a=ACC[+c.dataset.i]; c.querySelector('title').textContent='';});
+    const ord=ACC.map((a,i)=>i).sort((p,q)=>cur[q].r-cur[p].r);
+    const hit=(b)=>boxes.some(o=>b.x<o.x+o.w&&b.x+b.w>o.x&&b.y<o.y+o.h&&b.y+b.h>o.y)||cur.some(p=>p.r&&b.x<p.x+p.r*.8&&b.x+b.w>p.x-p.r*.8&&b.y<p.y+p.r*.8&&b.y+b.h>p.y-p.r*.8);
+    for(const i of ord){const a=ACC[i], p=cur[i]; if(!p.r) continue; const d=FC[a.f[0]][1];
+      if(p.r>=24){ const z=Math.max(10,Math.min(15,p.r/3.4))*fs;
+        s+=`<text x="${p.x}" y="${p.y+z*.15}" font-size="${z}" font-weight="600" fill="${C.charcoal}" text-anchor="middle">${a.lb}</text><text x="${p.x}" y="${p.y+z*1.3}" font-size="${z*.8}" fill="${C.charcoal}" opacity=".75" text-anchor="middle">${pct(a,key).toFixed(pct(a,key)<10?1:0)}%</text>`; }
+      else if(p.r>=7){ const z=11*fs, w=a.lb.length*z*.58+4, side=p.x<W/2?-1:1, x=side>0?p.x+p.r+5:p.x-p.r-5-w, b={x,y:p.y-z*.8,w,h:z+2};
+        if(x>0&&x+w<W&&!hit(b)){boxes.push(b); s+=`<text x="${side>0?x:x+w}" y="${p.y+z*.35}" font-size="${z}" font-style="italic" fill="${d}" text-anchor="${side>0?'start':'end'}">${a.lb}</text>`;} } }
+    const lab=svg.querySelector('.lab'); lab.innerHTML=s; lab.style.opacity=1;
+  }
+  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  function to(n){ if(n===g||!L) {g=n;return;} g=n; const from=cur.map(p=>({...p})), T=L[g], t0=performance.now(); cancelAnimationFrame(raf);
+    const glow=svg.querySelector('.glow'), lab=svg.querySelector('.lab'); lab.style.opacity=0; glow.style.opacity=0;   // blur is costly mid-move: hide it, bring it back after
+    const D=still?0:1300; const tick=now=>{const t=D?Math.min(1,(now-t0)/D):1, e=ease(t);
+      cur=T.map((p,i)=>({x:from[i].x+(p.x-from[i].x)*e,y:from[i].y+(p.y-from[i].y)*e,r:from[i].r+(p.r-from[i].r)*e})); place();
+      if(t<1) raf=requestAnimationFrame(tick); else {glow.style.opacity=.55; labels();}}; raf=requestAnimationFrame(tick); }
+  // hover (or tap) a circle: accord name, family, perfumes and share of the group
+  const tipEl=document.createElement('div'); tipEl.className='ctip'; tipEl.hidden=true; svg.parentNode.appendChild(tipEl);
+  let hov=null;
+  const showTip=e=>{ const c=e.target.closest?.('.cir circle'); if(hov&&hov!==c) hov.setAttribute('stroke-width','1.3');
+    if(!c){tipEl.hidden=true;hov=null;return;} hov=c; c.setAttribute('stroke-width','3');
+    const a=ACC[+c.dataset.i], key=GR[g], pr=svg.parentNode.getBoundingClientRect();
+    tipEl.innerHTML=`<b></b><span class="fam"></span><span class="num"></span>`;
+    tipEl.querySelector('b').textContent=a.lb;
+    tipEl.querySelector('.fam').textContent=a.f.map(f=>FN[f]).join(' + ')+(a.f.length>1?' (two families)':' family');
+    tipEl.querySelector('.num').textContent=`${pct(a,key).toFixed(1)}% of ${GN[key].toLowerCase()} · ${a[key].toLocaleString('en-US')} perfumes`;
+    tipEl.hidden=false; const x=e.clientX-pr.left, y=e.clientY-pr.top, w=tipEl.offsetWidth;
+    tipEl.style.left=Math.max(0,Math.min(pr.width-w,x-w/2))+'px'; tipEl.style.top=Math.max(0,y-tipEl.offsetHeight-14)+'px'; };
+  svg.addEventListener('pointermove',showTip); svg.addEventListener('pointerdown',showTip);
+  svg.addEventListener('pointerleave',()=>{tipEl.hidden=true; hov?.setAttribute('stroke-width','1.3'); hov=null;});
+  let rt; new ResizeObserver(()=>{clearTimeout(rt); rt=setTimeout(build,120);}).observe(svg);
+  hooks.s4g=n=>to(Math.max(0,Math.min(3,n-1)));
+}
+/* 06 map: choropleth of scent families by brand country (fra_cleaned tab, Country + mainaccord1), Mercator projection.
+   Country shapes come from amCharts' world geodata (ES module on jsDelivr). Color = number of perfumes in the family
+   (square-root scale, design-system primary → secondary). If the shapes can't load, countries are drawn as dots. */
+{ const CC={"IT":[917.0,777.5,255.5,709.5,650.5,3310],"FR":[1908.5,2041.0,624.0,1371.5,1315.0,7260],"DE":[201.5,128.0,41.0,105.5,103.0,579],"US":[1303.5,1287.0,446.0,660.5,775.0,4472],"BR":[411.5,310.5,154.5,233.0,228.5,1338],"RU":[112.5,119.5,40.5,68.0,55.5,396],"AE":[261.0,247.5,152.5,300.5,266.5,1228],"PL":[35.0,37.5,17.0,20.5,24.0,134],"LV":[14.5,36.0,5.0,10.0,7.5,73],"GB":[452.5,477.5,82.5,351.5,359.0,1723],"CA":[30.5,25.5,15.5,14.5,21.0,107],"ES":[435.0,333.5,121.5,229.0,185.0,1304],"TR":[42.0,35.5,13.0,32.5,30.0,153],"PT":[4.0,3.5,3.0,2.0,5.5,18],"JP":[87.5,83.5,8.0,27.5,37.5,244],"SE":[112.0,123.5,43.0,64.5,72.0,415],"IN":[17.5,14.5,7.5,10.5,12.0,62],"DK":[16.5,2.0,4.0,7.5,5.0,35],"CH":[78.0,55.0,9.5,47.0,56.5,246],"NL":[63.0,48.5,11.0,42.0,34.5,199],"RO":[3.0,3.0,1.5,9.0,7.5,24],"KR":[3.5,1.0,5.5,2.0,10.0,22],"TH":[21.0,11.5,1.5,13.5,9.5,57],"IR":[0.0,0.0,0.0,0.0,1.0,1],"CZ":[7.5,8.0,2.0,3.0,9.5,30],"SA":[16.5,22.0,7.0,30.5,14.0,90],"LB":[5.5,2.5,3.0,4.0,2.0,17],"AR":[17.5,21.5,6.0,15.0,23.0,83],"GR":[36.0,33.0,12.0,21.5,16.5,119],"OM":[11.5,32.0,3.5,42.5,28.5,118],"BE":[3.0,3.5,0.0,1.5,3.0,11],"KZ":[2.5,1.5,0.0,2.5,3.5,10],"BH":[4.5,14.0,4.0,5.5,6.0,34],"CN":[0.5,0.0,1.0,0.5,0.0,2],"ID":[3.5,4.0,1.0,2.0,6.5,17],"AU":[3.5,0.0,1.0,5.5,8.0,18],"IS":[2.0,1.0,2.0,2.0,1.0,8],"IE":[4.5,0.0,0.5,5.0,3.0,13],"MX":[0.0,0.0,1.5,2.5,0.0,4],"KW":[0.0,2.5,0.0,3.5,0.0,6],"PK":[2.0,0.5,0.5,1.0,1.0,5],"PE":[1.5,0.0,0.0,1.0,2.5,5],"MC":[5.0,3.0,1.0,0.0,2.0,11],"HU":[1.0,1.0,1.0,0.0,1.0,4],"HK":[0.5,2.0,0.0,0.0,1.5,4],"BM":[0.0,5.5,0.5,2.0,0.0,8],"IL":[0.0,1.0,0.5,0.5,0.0,2],"UA":[0.5,0.5,0.0,1.0,0.0,2],"FI":[1.0,0.0,0.0,0.0,0.0,1],"EG":[4.0,2.0,3.5,5.5,1.0,16],"MY":[2.5,3.5,2.0,5.0,0.0,13],"QA":[0.0,1.0,0.0,0.0,0.0,1],"MA":[0.0,0.0,0.0,1.0,0.0,1]};   // ISO2 → [fresh, floral, gourmand, oriental, woody, perfumes]
+  const NAMES={FR:'France',US:'United States',IT:'Italy',GB:'United Kingdom',BR:'Brazil',ES:'Spain',AE:'UAE',DE:'Germany',SE:'Sweden',RU:'Russia',CH:'Switzerland',JP:'Japan',NL:'Netherlands',TR:'Turkey',PL:'Poland',GR:'Greece',OM:'Oman',CA:'Canada',SA:'Saudi Arabia',AR:'Argentina',LV:'Latvia',IN:'India',TH:'Thailand',DK:'Denmark',CZ:'Czech Republic',BH:'Bahrain',RO:'Romania',KR:'South Korea',PT:'Portugal',AU:'Australia',LB:'Lebanon',ID:'Indonesia',EG:'Egypt',IE:'Ireland',MY:'Malaysia',BE:'Belgium',MC:'Monaco',KZ:'Kazakhstan',IS:'Iceland',BM:'Bermuda',KW:'Kuwait',PK:'Pakistan',PE:'Peru',MX:'Mexico',HU:'Hungary',HK:'Hong Kong',CN:'China',IL:'Israel',UA:'Ukraine',IR:'Iran',FI:'Finland',QA:'Qatar',MA:'Morocco'};
+  const CEN={FR:[2.5,46.6],US:[-98,39],IT:[12.5,42.8],GB:[-2,53.5],BR:[-52,-10],ES:[-3.7,40.3],AE:[54.3,24],DE:[10.4,51.1],SE:[16,62.5],RU:[95,62],CH:[8.2,46.8],JP:[138,36.5],NL:[5.3,52.2],TR:[35,39],PL:[19.4,52],GR:[22,39.3],OM:[57,21],CA:[-100,58],SA:[45,24],AR:[-64,-35],LV:[24.6,56.9],IN:[79,22],TH:[101,15],DK:[9.5,56],CZ:[15.4,49.8],BH:[50.6,26],RO:[25,45.9],KR:[127.8,36.4],PT:[-8,39.6],AU:[134,-25],LB:[35.9,33.9],ID:[118,-2],EG:[30,26.5],IE:[-8,53.2],MY:[102,4],BE:[4.6,50.6],MC:[7.42,43.74],KZ:[67,48],IS:[-18.5,64.9],BM:[-64.8,32.3],KW:[47.6,29.3],PK:[69.5,30],PE:[-75,-9.5],MX:[-102,23.6],HU:[19.4,47.2],HK:[114.2,22.3],CN:[104,35],IL:[34.9,31.4],UA:[31.2,49],IR:[53.7,32.4],FI:[26,64.5],QA:[51.2,25.3],MA:[-7,31.8]};
+  const FAM=[{k:'fresh',n:'Fresh',c:'#80AACE',d:'#385974'},{k:'floral',n:'Floral',c:'#D88AA2',d:'#5C1638'},{k:'gourmand',n:'Gourmand',c:'#D3AFD8',d:'#7E4F86'},
+    {k:'oriental',n:'Oriental',c:'#E28B63',d:'#C2563E'},{k:'woody',n:'Woody',c:'#A9BFAF',d:'#2D5A5E'}];
+  const LITE=['#C2E2FD','#FFC6D8','#FCE3FF','#FFDAC9','#D3EFD3'];   // count scale runs from these light tints to each family's secondary color
+  const EMPTY='#E4DDD3';
+  const svg=$('#mapSvg'); let geo=null, mode=0, failed=false;   // mode = which family is shown (0 fresh … 4 woody)
+  const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), mix=(a,b,t)=>'#'+hex(a).map((v,i)=>Math.round(v+(hex(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+  const fmt=v=>Math.round(v).toLocaleString('en-US');
+  const MAX=FAM.map((f,i)=>Math.max(...Object.values(CC).map(r=>r[i])));
+  const TIE='#B9AFA6';
+  const best=r=>{const m=Math.max(...r.slice(0,5)), w=r.slice(0,5).map((v,i)=>v===m?i:-1).filter(i=>i>=0); return w.length>1?-1:w[0];};
+  function fill(id){ const r=CC[id]; if(mode===5){ if(!r) return EMPTY; const b=best(r); return b<0?TIE:FAM[b].c; }   // last step: each country's most popular family
+    if(!r||r[mode]<.5) return EMPTY;
+    return mix(LITE[mode],FAM[mode].d,Math.sqrt(Math.max(0,r[mode]-1)/(MAX[mode]-1))); }   // 1 perfume = lightest
+  function tip(id,name){ const r=CC[id]; if(!r) return `${name}: no perfumes in the data`;
+    return `${NAMES[id]||name}: ${fmt(r[5])} perfumes\n`+FAM.map((f,i)=>`${f.n} ${fmt(r[i])}`).join(' · '); }
+  // Mercator
+  const proj=(lon,lat)=>{const p=Math.max(-85,Math.min(85,lat))*Math.PI/180; return [lon*Math.PI/180, Math.log(Math.tan(Math.PI/4+p/2))];};
+  // rings that cross the 180° line are unwrapped onto one side; the globe clip trims the overhang
+  function unwrap(r){ let mn=180,mx=-180; for(const [lo] of r){mn=Math.min(mn,lo);mx=Math.max(mx,lo);}
+    if(mx-mn<=180) return r; const pos=r.filter(([lo])=>lo>0).length>=r.length/2;
+    return r.map(([lo,la])=>[pos&&lo<0?lo+360:!pos&&lo>0?lo-360:lo,la]); }
+  function rings(g){ return g.type==='Polygon'?g.coordinates:g.type==='MultiPolygon'?g.coordinates.flat():[]; }
+  const LA0=-56, LA1=78;
+  function render(){
+    const W=svg.clientWidth,H=svg.clientHeight; if(!W||!H) return;
+    const bx=[-Math.PI,Math.PI], by=[proj(0,LA0)[1],proj(0,LA1)[1]];
+    const k=Math.min(W/(bx[1]-bx[0]),H/(by[1]-by[0])), ox=(W-k*(bx[1]-bx[0]))/2, oy=(H-k*(by[1]-by[0]))/2;
+    const P=(lon,lat)=>{const [x,y]=proj(lon,lat); return [ox+(x-bx[0])*k, oy+(by[1]-y)*k];};
+    const edge=[]; for(let la=LA0;la<=LA1;la+=2) edge.push(P(180,la)); for(let la=LA1;la>=LA0;la-=2) edge.push(P(-180,la));
+    const globe=`M${edge.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L')}Z`;
+    let s=`<defs><clipPath id="globeClip"><path d="${globe}"/></clipPath></defs><path d="${globe}" fill="rgba(128,170,206,.1)"/>`;
+    // graticule
+    let gr=''; for(let lo=-150;lo<=150;lo+=30){const l=[];for(let la=LA0;la<=LA1;la+=4) l.push(P(lo,la)); gr+='M'+l.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L');}
+    for(let la=-30;la<=60;la+=30){const l=[];for(let lo=-180;lo<=180;lo+=6) l.push(P(lo,la)); gr+='M'+l.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L');}
+    s+=`<path d="${gr}" fill="none" stroke="rgba(56,89,116,.12)" stroke-width=".6"/>`;
+    if(geo){ s+=`<g clip-path="url(#globeClip)">`;
+      for(const f of geo.features){ const id=f.id||f.properties?.id; if(id==='AQ') continue;
+        const d=rings(f.geometry).map(r=>'M'+unwrap(r).map(([lo,la])=>P(lo,la).map(v=>v.toFixed(1)).join(' ')).join('L')+'Z').join('');
+        s+=`<path class="ct${CC[id]?' has':''}" data-id="${id}" d="${d}" fill="${fill(id)}" fill-rule="evenodd">data-nm="${(f.properties?.name||id).replace(/[<>&"]/g,'')}"></path>`; }
+      s+=`</g>`;
+    } else {
+      for(const id in CC){const [x,y]=P(...CEN[id]); s+=`<circle class="ct has" data-id="${id}" cx="${x}" cy="${y}" r="${Math.max(3,Math.sqrt(CC[id][5])*.32)}" fill="${fill(id)}" stroke="#fff"></circle>`;}
+      if(failed) s+=`<text x="${W/2}" y="${H-8}" font-size="12" fill="${C.mute}" text-anchor="middle">Country outlines couldn’t load, so countries are shown as dots.</text>`;
+    }
+    svg.innerHTML=s;
+  }
+  // hover (or tap) a country: how many perfumes of the family on screen come from its brands
+  const tipEl=document.createElement('div'); tipEl.className='ctip'; tipEl.hidden=true; svg.parentNode.appendChild(tipEl);
+  let hov=null;
+  const showTip=e=>{ const c=e.target.closest?.('.ct'); if(hov&&hov!==c){hov.style.stroke='';hov.style.strokeWidth='';}
+    if(!c){tipEl.hidden=true;hov=null;return;} hov=c; c.style.stroke=C.charcoal; c.style.strokeWidth='1.4';
+    const id=c.dataset.id, r=CC[id], pr=svg.parentNode.getBoundingClientRect();
+    tipEl.innerHTML='<b></b><span class="num"></span><span class="fam"></span>';
+    tipEl.querySelector('b').textContent=NAMES[id]||c.dataset.nm||id;
+    if(!r){tipEl.querySelector('.num').textContent='No perfumes in the data'; tipEl.querySelector('.fam').textContent='';}
+    else if(mode===5){const b=best(r); tipEl.querySelector('.num').textContent=b<0?'Tie between families':`Most popular: ${FAM[b].n}`; tipEl.querySelector('.fam').textContent=`${fmt(r[b<0?0:b])} of ${fmt(r[5])} perfumes`;}
+    else {tipEl.querySelector('.num').textContent=`${fmt(r[mode])} ${FAM[mode].n.toLowerCase()} perfume${fmt(r[mode])==='1'?'':'s'}`; tipEl.querySelector('.fam').textContent=`of ${fmt(r[5])} perfumes from its brands`;}
+    tipEl.hidden=false; const x=e.clientX-pr.left, y=e.clientY-pr.top, w=tipEl.offsetWidth;
+    tipEl.style.left=Math.max(0,Math.min(pr.width-w,x-w/2))+'px'; tipEl.style.top=Math.max(0,y-tipEl.offsetHeight-14)+'px'; };
+  svg.addEventListener('pointermove',showTip); svg.addEventListener('pointerdown',showTip);
+  svg.addEventListener('pointerleave',()=>{tipEl.hidden=true; if(hov){hov.style.stroke='';hov.style.strokeWidth='';} hov=null;});
+  function recolor(){ svg.querySelectorAll('.ct').forEach(e=>e.setAttribute('fill',fill(e.dataset.id))); key(); }
+  function key(){
+    if(mode===5){ $('#mapTitle').textContent='Most popular scent family in each brand country';
+      $('#mapSub').textContent='Each country takes the color of the family with the most perfumes from its brands. Shared accords count half toward each family.';
+      $('#mapKey').innerHTML=FAM.map(f=>`<span style="--k:${f.c}"><i></i>${f.n}</span>`).join('')+`<span style="--k:${TIE}"><i></i>Tie</span><span style="--k:${EMPTY}"><i></i>No data</span>`;
+      const n=FAM.map((f,i)=>[f.n,Object.values(CC).filter(r=>best(r)===i).length]).sort((a,b)=>b[1]-a[1]);
+      return; }
+    const f=FAM[mode], mx=MAX[mode];
+    $('#mapTitle').textContent=`${f.n}: number of perfumes by brand country`;
+    $('#mapSub').textContent='';
+    $('#mapKey').innerHTML=`<span>1</span><span class="ramp" style="--a:${LITE[mode]};--b:${f.d}"></span><span>${fmt(mx)} perfumes</span><span style="--k:${EMPTY}"><i></i>None</span>`;
+  }
+  new ResizeObserver(render).observe(svg); key();
+  const load=async()=>{ for(const u of ['https://cdn.jsdelivr.net/npm/@amcharts/amcharts5-geodata@5/worldLow.js','https://cdn.jsdelivr.net/npm/@amcharts/amcharts4-geodata@4/worldLow.js']){
+      try{ const m=await import(u), g=m.default||m; if(g&&g.features){geo=g; render(); return;} }catch(e){} }
+    failed=true; render(); };
+  new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){o.disconnect(); load();}},{rootMargin:'600px 0px'}).observe(svg);
+  const STEPMODE=[0,0,1,2,3,4,5];
+  hooks.s4m=n=>{const m2=STEPMODE[n]??0; if(m2!==mode){mode=m2; recolor();}};
+}
+}
+</script>
+</body>
+</html>
