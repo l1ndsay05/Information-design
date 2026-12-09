@@ -6,13 +6,7 @@ By Lindsay Liu, Information Design final project.
 
 ## View it
 
-It's a single self-contained page. Open `index.html` in a browser, or publish it with GitHub Pages:
 
-1. Push this repository to GitHub.
-2. Go to **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**, pick `main` and `/ (root)`, and save.
-
-The site will be live at `https://<your-username>.github.io/<repo-name>/` after a minute or two.
 
 ## What's inside
 
