@@ -78,6 +78,17 @@ main{position:relative;z-index:1}
 .bridge{width:70vw;margin:0 auto;padding:10vh 24px 14vh}
 .bridge p{max-width:640px;margin:0;font-size:16px;line-height:1.75}
 .bridge p+p{margin-top:1.4em}
+/* sources: Chicago-style bibliography; each entry links out */
+.sources{width:70vw;margin:0 auto;padding:6vh 24px 14vh;border-top:1px solid rgba(47,45,43,.12)}
+.sources h2{font-size:18px;line-height:26px;font-weight:700;margin:0 0 18px}
+.sources ol{list-style:none;margin:0;padding:0;max-width:760px}
+.sources li{margin:0 0 10px}
+.sources .cite{display:block;padding:6px 10px 6px 2.6em;text-indent:-2em;border-radius:8px;color:var(--charcoal);text-decoration:none;font-size:14px;line-height:1.6;transition:background .2s,color .2s;overflow-wrap:anywhere}
+.sources .cite .go{display:inline-block;margin-left:6px;text-indent:0;opacity:0;transform:translateX(-4px);transition:opacity .2s,transform .2s;color:#C2563E}
+.sources .cite:hover,.sources .cite:focus-visible{background:rgba(211,175,216,.22);color:#5C1638;text-decoration:underline;text-decoration-color:rgba(92,22,56,.35);text-underline-offset:3px}
+.sources .cite:hover .go,.sources .cite:focus-visible .go{opacity:1;transform:none}
+.sources .cite:focus-visible{outline:2px solid #5C1638;outline-offset:2px}
+@media (max-width:860px){.sources{width:auto;padding:5vh 26px 10vh}}
 @media (max-width:860px){.bridge{width:auto;padding:8vh 26px 10vh}}
 
 /* sections: heading in the column, then a pinned graphic with step cards floating over it */
@@ -373,6 +384,30 @@ footer .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr
   </section>
   <section class="bridge" style="padding-bottom:22vh"><p class="rv">Ultimately, the modern fragrance boom isn’t a rejection of corporate perfumery but rather a masterclass in rebranding it. While consumers curate deeply personal scent wardrobes to express their individuality, the market’s apparent diversity is largely an illusion engineered by a few conglomerates and four chemical giants. The storytelling has evolved from celebrity glamour to minimalist apothecary craft, and the labels have shed their gender binaries, yet the power behind the bottle remains just as concentrated as ever. In a $56 billion industry built on emotional connection, the most carefully crafted note isn’t vanilla, oud, or bergamot, it’s the feeling of discovery itself.</p></section>
 </article>
+<footer class="sources" id="sources">
+  <h2>Sources</h2>
+  <ol>
+      <li><a class="cite" href="https://www.kaggle.com/datasets/ayushghawana/perfume-dataset?resource=download" target="_blank" rel="noopener">ayushghawana. “Perfume Dataset.” Kaggle. Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.economist.com/business/2025/06/26/behind-the-worlds-fragrances-sits-a-shadowy-oligopoly" target="_blank" rel="noopener">“Behind the World’s Fragrances Sits a Shadowy Oligopoly.” <i>The Economist</i>, June 26, 2025.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.uschamber.com/co/good-company/launch-pad/gen-z-and-men-fragrance-boom" target="_blank" rel="noopener">Brookman, Faye. “Scents of Change: Generation Z and Men Drive Fragrance Boom.” <i>CO— by U.S. Chamber of Commerce</i>, May 12, 2025.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://github.com/rfordatascience/tidytuesday/blob/main/data/2024/2024-12-10/readme.md" target="_blank" rel="noopener">Foss, Nicolas, curator. “The Scent of Data – Exploring the Parfumo Fragrance Dataset.” TidyTuesday, R for Data Science Online Learning Community, December 10, 2024. GitHub.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://github.com/FragDB/fragrance-database" target="_blank" rel="noopener">FragDB. “FragDB – Fragrance Database (Multilingual).” GitHub. Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.fragrantica.com/parent-company/Manzanita+Capital.html" target="_blank" rel="noopener">Fragrantica. “Manzanita Capital.” Parent company profile. Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.lvmh.com/en/our-maisons" target="_blank" rel="noopener">LVMH. “Our Maisons.” Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.loreal.com/en/our-global-brands-portfolio/" target="_blank" rel="noopener">L’Oréal. “Our Global Brands Portfolio.” Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.google.com/maps/d/u/0/viewer?mid=1jtwjfYbeRqFB3BGbZSO5GCwAzR-xnOw&amp;ll=40.72479792515885%2C-73.98179927583652&amp;z=13" target="_blank" rel="noopener">“New York Fragrance Tour.” Google My Maps. Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.kaggle.com/datasets/olgagmiufana1/fragrantica-com-fragrance-dataset" target="_blank" rel="noopener">olgagmiufana1. “Fragrantica.com Fragrance Dataset.” Kaggle. Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.parfumo.com/Release_Years/2014?v=grid&amp;o=n_asc&amp;g_u=1" target="_blank" rel="noopener">Parfumo. “Release Years.” Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://parlux.com/brands" target="_blank" rel="noopener">Parlux. “Brands.” Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.puig.com/en/brands/" target="_blank" rel="noopener">Puig. “Brands.” Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.pvh.com/brands" target="_blank" rel="noopener">PVH Corp. “Brands.” Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.revloncorp.com/pages/brands" target="_blank" rel="noopener">Revlon. “Brands.” Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://mbs.rutgers.edu/article/flavors-fragrances-industry-more-good-scents-and-great-tastes" target="_blank" rel="noopener">Rutgers University, Master of Business and Science. “The Flavors &amp; Fragrances Industry: More Than Good Scents and Great Tastes.” August 21, 2021.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.kaggle.com/datasets/scentoperfume/scento-perfume-database" target="_blank" rel="noopener">scentoperfume. “Perfume Notes Database: Fragrance Ingredients.” Kaggle. Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.statista.com/outlook/cmo/beauty-personal-care/fragrances/custom/?token=tBH72ZE82Gpn0PSDT2ElS6Lfo9XrWBK1Hfaa4ChwCFXlRsGRdeqWvRVq8zAgIII40Tnp6IgXk0DeihNKL_uzfvmf_wc4lpppdpTeb3obHAirmt1yeMwkdzSxNKA9800tdSwKHerNbg==&amp;currency=USD#revenue" target="_blank" rel="noopener">Statista. “Fragrances – Worldwide.” <i>Statista Market Insights</i>. Accessed December 8, 2026.<span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a class="cite" href="https://www.mckinsey.com/industries/consumer-packaged-goods/our-insights/the-beauty-boom-and-beyond-can-the-industry-maintain-its-growth" target="_blank" rel="noopener">Weaver, Kristi, Megan Lesko Pacchia, Sara Hudson, Alexis Wolfer, Amaury Saint Olive, and Andreas Zampouridis. “The Beauty Boom and Beyond: Can the Industry Maintain Its Growth?” McKinsey &amp; Company, September 11, 2024.<span class="go" aria-hidden="true">↗</span></a></li>
+  </ol>
+</footer>
 </main>
 
 
