@@ -4,10 +4,6 @@ A scrollytelling story about the global fragrance industry: how big the market i
 
 By Lindsay Liu, Information Design final project.
 
-## View it
-
-
-
 ## What's inside
 
 All the HTML, CSS, JavaScript, data and perfume images (as embedded WebP) are in `index.html`. Nothing needs to be built or installed. An internet connection is only used for the Montserrat and Pinyon Script fonts from Google Fonts.
