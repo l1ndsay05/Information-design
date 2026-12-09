@@ -51,6 +51,8 @@ main{position:relative;z-index:1}
 .hero{min-height:100vh;display:grid;place-items:center;padding:clamp(96px,22vh,240px) 20px 80px;text-align:center}
 .hero .stack{display:flex;flex-direction:column;align-items:center;gap:50px;max-width:none}
 .label,.by{font-size:14px;line-height:1}
+.hero .titles{display:flex;flex-direction:column;align-items:center;gap:22px}
+.hero .sub{margin:0;font-size:clamp(16px,2vw,22px);line-height:1.3;font-weight:500;color:var(--charcoal);text-wrap:balance}
 .hero h1{font-family:'Pinyon Script',cursive;white-space:nowrap;text-wrap:nowrap;font-size:clamp(34px,8.4vw,96px);line-height:.86;text-transform:capitalize}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:25px;background:var(--orchid);color:var(--charcoal);
   font-size:12px;line-height:14px;text-decoration:none;box-shadow:0 4px 4px rgba(92,22,56,.25);animation:bob 1.5s ease-in-out infinite}
@@ -229,7 +231,7 @@ footer .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr
   <div class="hero-bottles" aria-hidden="true"></div>
   <div class="stack">
     <div class="label">Information design Final Project</div>
-    <h1>The Business of Scent</h1>
+    <div class="titles"><h1>The Business of Scent</h1><p class="sub">The Illusion of Choice in a $56 Billion Industry</p></div>
     <div class="by">By: Lindsay Liu</div>
     <a class="btn" href="#intro">Scroll to begin <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></a>
   </div>
