@@ -6,8 +6,6 @@ By Lindsay Liu, Information Design final project.
 
 ## What's inside
 
-All the HTML, CSS, JavaScript, data and perfume images (as embedded WebP) are in `index.html`. Nothing needs to be built or installed. An internet connection is only used for the Montserrat and Pinyon Script fonts from Google Fonts.
-
 Sections:
 
 - Global fragrance revenue, 2018–2031: readers draw their guess, then see the projection
